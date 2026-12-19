@@ -1,0 +1,70 @@
+/* Gallery follows the reference: centered type, one live model, quiet controls. */
+#stage.gallery-open > #gallery { visibility:visible; pointer-events:auto; }
+#stage.gallery-open > #gl { visibility:visible; pointer-events:none; z-index:16; clip-path:none; }
+#stage.gallery-open > #camera.gallery-camera:not(.gallery-camera-visible) { display:none; }
+#gallery { position:absolute; inset:0; z-index:15; color:#fff; font-family:Arial,Helvetica,sans-serif; }
+#gallery[hidden] { display:none; }
+#gallery .gallery-heading { position:absolute; inset:12px 0 auto; text-align:center; }
+.gallery-heading h1 { font:900 62px/.95 Arial,sans-serif; letter-spacing:-3px; margin:0; color:#fff; }
+.gallery-heading p { font-size:15px; font-weight:600; letter-spacing:6px; margin:13px 0 0; }
+.gallery-subjects { position:absolute; top:119px; left:220px; width:840px; display:flex; justify-content:center; gap:18px; align-items:center; }
+#stage #gallery button { position:relative; font-family:Arial,sans-serif; font-weight:750; color:white; border:0; background:transparent; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; text-shadow:none; cursor:pointer; overflow:hidden; }
+#stage #gallery .gallery-subjects button { text-transform:uppercase; font-size:17px; border-radius:28px; padding:12px 24px; }
+#stage #gallery .gallery-subjects button.selected { background:#fff; color:#103f64; }
+.gallery-caption { position:absolute; top:190px; left:85px; right:85px; text-align:center; transition:opacity .25s,translate .3s; pointer-events:none; }
+.gallery-index { margin:0 0 7px; font-size:19px; font-weight:750; letter-spacing:1px; }
+.gallery-title { font-weight:900; line-height:1.02; letter-spacing:-5px; text-transform:uppercase; color:#fff; margin:0; overflow-wrap:anywhere; }
+#stage #gallery :is(.gallery-prev,.gallery-next) { position:absolute; top:391px; width:62px; height:62px; border-radius:50%; border:1px solid #ffffff70; background:#ffffff14; backdrop-filter:blur(7px); font-size:60px; line-height:40px; font-weight:400; padding:0 0 8px; box-shadow:inset 0 1px 5px #ffffff38; }
+#stage #gallery .gallery-prev { left:245px; }
+#stage #gallery .gallery-next { right:245px; }
+#stage #gallery .gallery-explore { position:absolute; left:485px; top:609px; width:310px; height:57px; border-radius:35px; background:#fff; color:#103f64; font-size:23px; letter-spacing:-.6px; }
+.gallery-utilities { position:absolute; bottom:12px; left:26px; right:26px; display:flex; justify-content:center; gap:22px; }
+#stage #gallery .gallery-utilities button { font-size:11px; font-weight:500; padding:5px; border-radius:0; }
+#stage #gallery button:is(:hover,.gesture-hover) { outline:1px solid #ffffffb0; outline-offset:2px; }
+#stage #gallery button:focus-visible { outline:3px solid #fff; outline-offset:4px; }
+#gallery button::after { content:''; position:absolute; left:0; bottom:0; width:var(--hold,0%); height:3px; background:#79ddff; pointer-events:none; }
+.gallery-message { position:absolute; top:570px; left:330px; width:620px; text-align:center; font-size:12px; line-height:1.4; margin:0; }
+#stage #gallery button:disabled { cursor:wait; opacity:.5; }
+#gallery.exploring :is(.gallery-caption,.gallery-subjects,.gallery-heading,.gallery-utilities,.gallery-explore,.gallery-prev,.gallery-next) { opacity:0; transition:opacity .3s; pointer-events:none; }
+#gallery.switching .gallery-caption { opacity:.5; translate:0 6px; }
+#gallery-close-tools { position:absolute; left:27px; top:70px; padding:9px 18px; z-index:5; }
+#stage #camera.gallery-camera { left:auto; right:25px; top:auto; bottom:64px; width:180px; height:113px; z-index:19; border-radius:9px; }
+#stage #camera.gallery-camera #camera-off { padding:9px; font-size:10px; }
+#stage #camera.gallery-camera #camera-off p { display:none; }
+#stage #camera.gallery-camera .cam-caption { font-size:8px; }
+@media(prefers-reduced-motion:reduce) { #gallery * { transition:none !important; } }
+#app-sky { background:#145783; overflow:hidden; }
+.sky-cloud { position:absolute; pointer-events:none; width:200%; left:-50%; height:100%; background:url('/public/clouds/clouds.png') center bottom / 50% 100% repeat-x; will-change:transform; animation:sky-drift 130s ease-in-out infinite alternate; }
+.sky-cloud-far { top:-62%; transform:rotate(180deg); opacity:.7; animation-duration:180s; }
+.sky-cloud-middle { bottom:-26%; opacity:.85; animation-duration:150s; }
+.sky-cloud-near { bottom:-47%; opacity:1; animation-duration:110s; }
+@keyframes sky-drift { from { translate:-5% 0; } to { translate:5% 0; } }
+@media(prefers-reduced-motion:reduce) { .sky-cloud { animation:none; } }
+@media(max-aspect-ratio:1/1) {
+  #gallery .gallery-heading { top:100px; }
+  #gallery .gallery-heading h1 { font-size:150px; }
+  #gallery .gallery-heading p { font-size:32px; letter-spacing:7px; }
+  #gallery .gallery-subjects { top:430px; left:20px; width:1240px; gap:5px; }
+  #stage #gallery .gallery-subjects button { font-size:37px; padding:25px 23px; border-radius:60px; }
+  #gallery .gallery-caption { top:650px; left:40px; right:40px; }
+  #gallery .gallery-index { font-size:35px; margin-bottom:20px; }
+  #gallery .gallery-title { font-size:100px !important; letter-spacing:-3px; }
+  #stage #gallery :is(.gallery-prev,.gallery-next) { top:57%; width:110px; height:110px; font-size:100px; }
+  #stage #gallery .gallery-prev { left:35px; }
+  #stage #gallery .gallery-next { right:35px; }
+  #stage #gallery .gallery-explore { top:auto; bottom:260px; left:250px; width:780px; height:140px; border-radius:80px; font-size:51px; }
+  #gallery .gallery-utilities { bottom:80px; gap:45px; }
+  #stage #gallery .gallery-utilities button { font-size:29px; padding:12px; }
+  #gallery .gallery-message { top:auto; bottom:440px; left:150px; width:980px; font-size:30px; }
+}
+/* Keep navigation above the model, while the title remains behind it. */
+#gallery { z-index:auto; }
+.gallery-heading, .gallery-subjects, #gallery .gallery-prev, #gallery .gallery-next, #gallery .gallery-explore, .gallery-utilities, .gallery-message { z-index:17; }
+.gallery-caption { z-index:15; }
+@media(max-aspect-ratio:1/1) {
+  .sky-cloud { background-size:auto 65%; }
+  #stage #camera.gallery-camera { width:500px; height:310px; bottom:450px; right:35px; }
+  #stage #camera.gallery-camera #camera-off { padding:25px; font-size:30px; }
+  #stage #camera.gallery-camera .cam-caption { font-size:22px; }
+  #stage #camera.gallery-camera #cam-gear { width:70px; height:70px; font-size:32px; }
+}

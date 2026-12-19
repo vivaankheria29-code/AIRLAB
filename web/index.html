@@ -6,6 +6,11 @@
   <title>AirLab · Science with your hands</title>
   <meta name="description" content="A 3D science lab you control with your hands through the webcam. Hand tracking runs in your browser; no video is uploaded.">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="landing.css">
+  <link rel="stylesheet" href="glass.css">
+  <link rel="stylesheet" href="gallery.css">
+  <link rel="stylesheet" href="modern.css">
+  <link rel="stylesheet" href="immersive.css">
   <script type="importmap">
     { "imports": {
       "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -14,8 +19,8 @@
   </script>
 </head>
 <body>
+  <div id="spatial-hand-cursor" class="inactive" aria-hidden="true"><svg viewBox="0 0 40 44"><path d="M14 25V7c0-5 7-5 7 0v13-6c0-4 6-4 6 0v7-4c0-4 6-4 6 0v7-2c0-4 6-4 6 0v9c0 9-5 13-13 13-7 0-11-4-14-9l-7-10c-3-4 2-8 5-5l4 5Z"/></svg><span>Enable hands</span></div>
   <div id="stage">
-    <div class="workspace"><i class="floor a"></i><i class="floor b"></i></div>
     <canvas id="gl"></canvas>
     <canvas id="overlay"></canvas>
 
@@ -61,26 +66,8 @@
       <div class="lib-hints"><img src="icons/point.png" alt="" style="left:26px"><span style="left:54px">Point + hold: choose</span><img src="icons/pinch.png" alt="" style="left:259px"><span style="left:287px">Drag list: scroll</span><img src="icons/palm.png" alt="" style="left:395px"><span style="left:423px">Swipe: back / forward</span><span class="muted" style="left:565px">Mouse wheel: scroll  /  B: library  /  /: search</span></div>
     </section>
 
-    <!-- Your camera, so you can see your hands driving AirLab. The video never leaves this device. -->
-    <div id="camera" title="Your camera. Click to turn it on or off.">
-      <video id="video" playsinline muted></video>
-      <canvas id="skeleton" width="458" height="258"></canvas>
-      <div id="camera-off"><b>Use your hands</b><p id="camera-msg">Allow the camera so AirLab can see your hand gestures. The video stays on this device.</p><span class="cam-btn">Allow camera</span></div>
-      <div class="cam-caption"><i></i><span id="cam-status">Camera off</span></div>
-      <button id="cam-gear" type="button" title="Hand control settings" aria-label="Hand control settings" aria-expanded="false">⚙</button>
-    </div>
-
-    <!-- Hand control settings, opened from the gear on the camera window. Saved on this device. -->
-    <section id="hand-settings" hidden aria-label="Hand control settings">
-      <h4>Hand control</h4>
-      <label>Sensitivity <output id="sens-val"></output>
-        <input id="sens" type="range" min="1" max="10" step="1"></label>
-      <p>Higher: smaller hand moves cross the screen. Keys [ and ].</p>
-      <label>Smoothing <output id="smooth-val"></output>
-        <input id="smooth" type="range" min="1" max="10" step="1"></label>
-      <p>Higher: steadier cursor, slightly slower to follow.</p>
-      <button id="hand-reset" type="button">Reset</button>
-    </section>
+    <div id="camera" hidden aria-hidden="true"></div>
+    <video id="video" playsinline muted></video>
 
     <canvas id="cursor"></canvas>
   </div>

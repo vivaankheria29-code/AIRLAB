@@ -157,6 +157,7 @@ export class LibraryAirLab extends AirLab {
   renderLibrary() {
     const d = this.dom; if (!d.library) return;
     d.library.hidden = !this.libraryOpen;
+    d.library.parentElement.classList.toggle('library-open', this.libraryOpen);
     d.camera?.classList.toggle('in-library', !!this.libraryOpen);
     if (!this.libraryOpen) return;
     this.libButtons = this.libraryButtons();

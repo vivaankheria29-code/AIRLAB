@@ -1,0 +1,60 @@
+/* Liquid glass adapted from the supplied layered face, glow and inset edges. */
+:root {
+  --glass-face: linear-gradient(135deg, rgba(255,255,255,.24), rgba(255,255,255,.055) 58%, rgba(255,255,255,.16));
+  --glass-shadow: inset 1px 1px 1px rgba(255,255,255,.6), inset -1px -1px 2px rgba(255,255,255,.28), 0 4px 12px rgba(0,25,49,.16), 0 0 18px rgba(255,255,255,.045);
+}
+:is(#stage, #landing) :is(.btn, button, .cam-btn) {
+  background: var(--glass-face), rgba(10,49,78,.32);
+  border: 1px solid rgba(255,255,255,.44);
+  border-radius: 13px;
+  box-shadow: var(--glass-shadow);
+  color: #fff;
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  text-shadow: 0 1px 3px rgba(0,25,49,.3);
+  transition: background-color .18s, border-color .18s, box-shadow .18s;
+}
+:is(#stage, #landing) :is(.btn, button, .cam-btn):is(:hover, .hover) {
+  background-color: rgba(79,155,202,.43);
+  border-color: rgba(255,255,255,.78);
+  box-shadow: inset 1px 1px 2px rgba(255,255,255,.75), inset -1px -1px 2px rgba(255,255,255,.4), 0 5px 16px rgba(0,25,49,.19);
+}
+:is(#stage, #landing) :is(.btn, button, .cam-btn):active {
+  box-shadow: inset 1px 2px 5px rgba(0,25,49,.16), inset -1px -1px 2px rgba(255,255,255,.55);
+}
+:is(#stage, #landing) :is(.btn, button, .cam-btn):focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+#stage .btn:is(.active, .browse, .primary) {
+  background: var(--glass-face), rgba(8,72,119,.85);
+  border-color: rgba(211,242,255,.85);
+  box-shadow: var(--glass-shadow), 0 0 0 1px rgba(92,205,255,.2);
+  color: #fff;
+}
+/* Small controls sit over white inspector panels; keep their text legible. */
+#stage .btn:is(.part, .tab, .on-panel):not(.active),
+#stage .cam-btn,
+#stage :is(#cam-gear, #hand-settings button, #tutor-form button) {
+  color: #174766;
+  background: var(--glass-face), rgba(105,172,211,.13);
+  border-color: rgba(63,119,158,.22);
+  text-shadow: none;
+  box-shadow: inset 1px 1px 2px rgba(255,255,255,.95), inset -1px -1px 2px rgba(255,255,255,.6), 0 2px 5px rgba(20,65,95,.07);
+}
+#stage .btn.on-panel:not(.active):is(:hover, .hover),
+#stage .btn.part:not(.active):is(:hover, .hover),
+#stage .btn.tab:not(.active):is(:hover, .hover) { background-color: rgba(83,162,214,.25); }
+#stage #cam-gear[aria-expanded="true"] { background: var(--glass-face), rgba(8,72,119,.85); color:#fff; }
+#stage .btn.entry :is(small, u) { color:rgba(255,255,255,.86); }
+#stage .btn.entry .thumb { border:1px solid rgba(255,255,255,.4); background:rgba(255,255,255,.8); }
+#stage .btn b { background:#a4e8ff; box-shadow:0 0 8px rgba(110,218,255,.6); }
+#stage .btn:is(.disabled, :disabled),
+:is(#stage, #landing) button:disabled { opacity:.48; cursor:default; box-shadow:none; }
+#landing :is(.landing-launch, .landing-hands) { border-radius:28px; }
+@supports not (backdrop-filter:blur(1px)) {
+  :is(#stage, #landing) :is(.btn, button, .cam-btn) { background-color:rgba(18,74,112,.92); }
+}
+@media(prefers-reduced-motion:reduce) {
+  :is(#stage, #landing) :is(.btn, button, .cam-btn) { transition:none; }
+}

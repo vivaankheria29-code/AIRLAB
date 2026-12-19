@@ -3,7 +3,7 @@
 /* The stage is a fixed 1280 x 720 layout (the same coordinates as the Python app),
    scaled to fit the window by main.js. Positions below are part of that layout. */
 :root {
-  --bg: #f3f4f8;        /* page */
+  --bg: transparent;        /* page */
   --surface: #ffffff;   /* cards, buttons */
   --sunken: #eceef5;    /* thumbnails, inputs */
   --line: #e1e3ec;      /* borders */
@@ -18,21 +18,13 @@
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: #e7e9f1; overflow: hidden; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); }
+html, body { margin: 0; height: 100%; background: #145783; overflow: hidden; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); }
 #stage { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; overflow: hidden;
   font-family: "Didact Gothic", system-ui, sans-serif; background: var(--bg); user-select: none; touch-action: none; }
 #stage canvas { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; }
 #gl { z-index: 1; clip-path: inset(144px 282px 124px 253px round 12px); } /* 3D only inside the workspace card */
 #overlay { z-index: 2; pointer-events: none; }
 #cursor { z-index: 20; pointer-events: none; }
-
-/* ---- workspace card ---- */
-.workspace { position: absolute; left: 253px; top: 144px; width: 745px; height: 452px; border-radius: 12px;
-  background: var(--surface) radial-gradient(circle, rgba(91,63,240,.14) 1px, transparent 1.5px) 0 2px / 34px 34px;
-  border: 1px solid var(--line); box-shadow: var(--shadow); }
-.floor { position: absolute; border: 1px solid rgba(91,63,240,.18); border-radius: 50%; }
-.floor.a { left: 139px; top: 380px; width: 440px; height: 60px; }
-.floor.b { left: 201px; top: 389px; width: 316px; height: 42px; }
 
 header, .panel, footer, #buttons, .model-name, .subtitle, .disclaimer, #challenge { position: absolute; z-index: 5; }
 
@@ -201,3 +193,11 @@ footer p { position: absolute; margin: 0; font-size: 12.5px; color: var(--muted)
 #hand-settings input { display: block; width: 100%; margin: 4px 0 2px; accent-color: var(--accent); }
 #hand-settings p { margin: 0 0 9px; font-size: 10.5px; line-height: 1.35; color: var(--muted); }
 #hand-settings button { padding: 3px 10px; font: 11.5px system-ui, sans-serif; color: var(--ink); background: var(--sunken); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+
+/* Shared sky extends behind the library and model workspace. */
+#app-sky { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:0; }
+#stage { z-index:1; }
+header h1, header .tag, header .corner, #ws-title, #ws-hint, .model-name, .subtitle, .disclaimer, footer p, #status, #legend span, #library h1, #library .tag, #library .subjects, #lib-count, #lib-message, .lib-hints span, .lib-hints .muted { color:#fff; }
+
+#stage.library-open > :not(:where(#library, #camera, #hand-settings, #cursor, #gallery)) { visibility:hidden; pointer-events:none; }
+header .corner.second { color:#fff; }

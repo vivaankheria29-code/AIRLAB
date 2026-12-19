@@ -83,7 +83,7 @@ export class Scene {
   }
 
   resetPose() {
-    this.yaw = -0.15; this.pitch = 0.10; this.zoom = this.model.zoom ?? 1;
+    this.translation=new THREE.Vector3();this.roll = 0; this.yaw = -0.15; this.pitch = 0.10; this.zoom = this.model.zoom ?? 1;
     this.explode = 0; this.targetExplode = 0;
   }
 
@@ -91,7 +91,8 @@ export class Scene {
 
   // Same matrix as Python: rotate and zoom the whole model, after moving each part into place.
   updateMatrices() {
-    this.group.rotation.set(this.pitch, this.yaw, 0, 'XYZ');
+    this.group.position.copy(this.translation);
+    this.group.rotation.set(this.pitch, this.yaw, this.roll || 0, 'XYZ');
     this.group.scale.setScalar(this.zoom);
     for (const [id, mesh] of this.meshes) {
       const p = mesh.userData.part;

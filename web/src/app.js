@@ -40,6 +40,8 @@ export class AirLab {
     layer.replaceChildren();
     for (const btn of b) {
       const el = document.createElement('div'); el.className = 'btn' + (btn.part ? ' part' : '') + (btn.cls ? ' ' + btn.cls : '');
+      const [x, y, width, height] = btn.box;
+      if (y >= 151 && y + height <= 589 && ((x >= 24 && x + width <= 247) || (x >= 1011 && x + width <= 1256))) el.classList.add('on-panel');
       Object.assign(el.style, { left: btn.box[0] + 'px', top: btn.box[1] + 'px', width: btn.box[2] + 'px', height: btn.box[3] + 'px' });
       if (btn.part) { const dot = document.createElement('i'); dot.style.background = rgb(btn.part.color); el.append(dot); }
       if (btn.render) btn.render(el);
@@ -215,6 +217,7 @@ export class AirLab {
     if (pinched.length >= 2) {
       this.selection.miss(now);
       const [a, b] = pinched;
+      s.onBimanual?.(a.pinchPoint, b.pinchPoint, now);
       s.zoom = this.zoomControl.update(`zoom:${a.key}:${b.key}`, Math.max(dist(a.pinchPoint, b.pinchPoint), 50), s.zoom, now);
       this.manip = null; this.manipTime = now; this.inputStatus = 'Two pinches: zoom'; this.hover = null; return;
     }
@@ -231,7 +234,7 @@ export class AirLab {
       const h = pinched[0], sig = `rotate:${h.key}`, p = h.pinchPoint;
       if (this.manip && this.manip.sig === sig && now - this.manipTime < 0.25) {
         const dx = p[0] - this.manip.point[0], dy = p[1] - this.manip.point[1];
-        if (Math.hypot(dx, dy) < 110) { s.yaw += dx * 0.008; s.pitch = clamp(s.pitch + dy * 0.007, -1.35, 1.35); }
+        if (Math.hypot(dx, dy) < 110) { s.yaw += dx * 0.008; s.pitch = s.freeRotation ? s.pitch + dy * 0.007 : clamp(s.pitch + dy * 0.007, -1.35, 1.35); }
       }
       this.manip = { sig, point: [...p] }; this.manipTime = now; this.hover = null; this.inputStatus = 'Pinch and drag: rotate'; return;
     }

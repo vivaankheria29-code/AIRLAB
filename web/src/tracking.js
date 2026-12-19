@@ -129,13 +129,13 @@ export class Hands {
   }
 
   /** MediaPipe result -> hand records in screen pixels. `mirror` flips x like a mirror. */
-  read(result, penKey = null, mirror = true, now = performance.now() / 1000) {
+  read(result, penKey = null, mirror = true, now = performance.now() / 1000, mapPoint = null) {
     const raws = (result.landmarks || []).map(raw => raw.map(p => ({ x: mirror ? 1 - p.x : p.x, y: p.y, z: p.z })));
     const tracks = this.match(raws.map(lm => [lm[0].x, lm[0].y]), now);
     const hands = raws.map((raw, index) => {
       const track = tracks[index]; track.seen = now; track.wrist = [raw[0].x, raw[0].y];
       const lm = track.smooth(raw, now), label = track.id;
-      const point = i => screenPoint(lm[i].x, lm[i].y);
+      const point = i => mapPoint ? mapPoint(lm[i]) : screenPoint(lm[i].x, lm[i].y);
       const palm = Math.max(d(lm, 5, 17), d(lm, 0, 9), 20);
       const ratio = d(lm, 4, 8) / palm;
       track.pinchRaw = ratio < (track.pinchRaw ? 0.47 : 0.30);
@@ -224,26 +224,41 @@ export class SmoothZoom {
 const TASKS = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task';
 
-/** Ask for the camera and load the hand model. Throws a friendly Error on failure. */
+let visionFiles;
+export async function visionTasks() {
+  const vision = await import(`${TASKS}/vision_bundle.mjs`);
+  visionFiles ??= vision.FilesetResolver.forVisionTasks(`${TASKS}/wasm`).catch(error => { visionFiles = null; throw error; });
+  return { vision, files: await visionFiles };
+}
+
+/** One shared camera stream. Cleanup also covers failed model downloads. */
 export async function startHands(video) {
-  if (!navigator.mediaDevices?.getUserMedia) throw new Error('This browser cannot use a camera here. Open the site over https in Chrome, Edge or Safari.');
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera access needs HTTPS. Open the ChatGPT Site, or use localhost on this computer.');
   let stream;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 360, facingMode: 'user' }, audio: false });
-  } catch (e) {
-    throw new Error(e.name === 'NotAllowedError' ? 'Camera permission was refused. Allow the camera in the address bar, then try again.' : 'No camera found, or another app is using it.');
+    stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: 'user' }, audio: false });
+    video.srcObject = stream; await video.play();
+    const { vision, files } = await visionTasks();
+    const options = delegate => ({baseOptions:{modelAssetPath:MODEL,delegate},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.5,minHandPresenceConfidence:.5,minTrackingConfidence:.5});
+    let recognizer;
+    try { recognizer = await vision.GestureRecognizer.createFromOptions(files,options('GPU')); }
+    catch { recognizer = await vision.GestureRecognizer.createFromOptions(files,options('CPU')); }
+    return { recognizer, stream };
+  } catch(error) {
+    stream?.getTracks().forEach(track=>track.stop());video.srcObject=null;
+    if(error.name==='NotAllowedError')throw new Error('Camera permission was denied. Allow camera access for this site, then enable hands again.');
+    if(error.name==='NotFoundError')throw new Error('No camera was found. Connect one and try again.');
+    throw error;
   }
-  video.srcObject = stream; await video.play();
-  const { FilesetResolver, GestureRecognizer } = await import(`${TASKS}/vision_bundle.mjs`);
-  const files = await FilesetResolver.forVisionTasks(`${TASKS}/wasm`);
-  const options = delegate => ({
-    baseOptions: { modelAssetPath: MODEL, delegate }, runningMode: 'VIDEO', numHands: 2,
-    minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5,
+}
+
+/** Optional pose task reads the SAME video; it never opens a camera. */
+export async function startPose() {
+  const { vision, files } = await visionTasks();
+  return vision.PoseLandmarker.createFromOptions(files,{
+    baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',delegate:'CPU'},
+    runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5,minTrackingConfidence:.5,outputSegmentationMasks:false,
   });
-  let recognizer;
-  try { recognizer = await GestureRecognizer.createFromOptions(files, options('GPU')); }
-  catch { recognizer = await GestureRecognizer.createFromOptions(files, options('CPU')); }
-  return { recognizer, stream };
 }
 
 export const HAND_EDGES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [0, 17], [17, 18], [18, 19], [19, 20]];

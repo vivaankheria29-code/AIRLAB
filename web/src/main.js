@@ -1,176 +1,77 @@
-// Entry point: scale the 1280 x 720 stage to the window, wire input, and run the frame loop.
+import { AppSky } from './app-sky.js';
+import { Landing } from './landing.js';
 import { Scene, W, H } from './scene.js';
 import { buildModels } from './models.js';
-import { LibraryAirLab } from './libraryui.js';
+import { GalleryAirLab } from './gallery.js';
 import { Catalogue } from './library.js';
-import { Hands, startHands, HAND_EDGES, REACH_X, REACH_Y, handSettings, setHandSettings } from './tracking.js';
+import { Hands, startHands, startPose } from './tracking.js';
+import { SpatialInterface } from './immersive.js';
 
-const $ = id => document.getElementById(id);
-const stage = $('stage');
-
-function toast(text, ms = 6000) {
-  let t = $('toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; document.body.append(t); }
-  t.textContent = text; t.hidden = false; clearTimeout(toast.timer); toast.timer = setTimeout(() => { t.hidden = true; }, ms);
-}
-
+const $=id=>document.getElementById(id),stage=$('stage');
+function toast(text,ms=6000){let node=$('toast');if(!node){node=document.createElement('div');node.id='toast';document.body.append(node);}node.textContent=text;node.hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>node.hidden=true,ms);}
 let scene;
-try { scene = new Scene($('gl'), buildModels()); }
-catch (e) { document.body.innerHTML = '<p style="padding:24px;font:16px system-ui;color:#eee">AirLab needs WebGL. Update your browser or graphics driver, or try Chrome or Edge.</p>'; throw e; }
+try{scene=new Scene($('gl'),buildModels());}catch(error){document.body.textContent='AIRLAB needs WebGL. Please use a browser and graphics driver with WebGL support.';throw error;}
+const catalogue=new Catalogue();await catalogue.init();
+const app=new GalleryAirLab(scene,{buttons:$('buttons'),inspector:$('inspector'),challenge:$('challenge'),message:$('message'),status:$('status'),mode:$('mode'),modelName:$('model-name'),subtitle:$('subtitle'),onHands:()=>toggleHands(),legend:$('legend'),camera:$('camera'),wsTitle:$('ws-title'),disclaimer:$('disclaimer'),attribution:$('attribution'),library:$('library'),libButtons:$('lib-buttons'),libDetail:$('lib-detail'),libCount:$('lib-count'),libMessage:$('lib-message'),libSearch:$('lib-search')},catalogue);
+app.gestureDOMHandled=true;
+const overlay=$('overlay').getContext('2d'),cursorCtx=$('cursor').getContext('2d'),video=$('video'),reader=new Hands();
+let recognizer=null,stream=null,pose=null,poseLoading=false,cameraGeneration=0,poseGeneration=0,lastVideoTime=-1,lastPoseVideoTime=-1,nextDetection=0,nextPose=0,lastInference=0,lastHands=[];
+const spatial=new SpatialInterface(app,video,toggleHands);window.__spatial=spatial;
+let appSky;
+const landing=new Landing(scene.renderer,toggleHands,()=>{app.update([],performance.now()/1000);appSky=new AppSky();fit();});
+let scale=1;
+function fit(){const portrait=app.showcasing&&innerHeight>innerWidth;scale=portrait?innerWidth/W:Math.min(innerWidth/W,innerHeight/H);const height=portrait?innerHeight/scale:H;stage.style.height=height+'px';stage.style.transform=`translate(${(innerWidth-W*scale)/2}px, ${(innerHeight-height*scale)/2}px) scale(${scale})`;const ratio=Math.min(spatial.pixelRatioMax,scale*(devicePixelRatio||1));scene.setSize(ratio);for(const [canvas,ctx]of[[$('overlay'),overlay],[$('cursor'),cursorCtx]]){canvas.width=Math.round(W*ratio);canvas.height=Math.round(H*ratio);ctx.setTransform(ratio,0,0,ratio,0,0);}}
+addEventListener('resize',fit);addEventListener('airlab-layout',fit);fit();
 
-const catalogue = new Catalogue();
-await catalogue.init();
-const app = new LibraryAirLab(scene, {
-  buttons: $('buttons'), inspector: $('inspector'), challenge: $('challenge'), message: $('message'), status: $('status'),
-  mode: $('mode'), modelName: $('model-name'), subtitle: $('subtitle'), onHands: () => toggleHands(),
-  legend: $('legend'), camera: $('camera'),
-  wsTitle: $('ws-title'), disclaimer: $('disclaimer'), attribution: $('attribution'),
-  library: $('library'), libButtons: $('lib-buttons'), libDetail: $('lib-detail'), libCount: $('lib-count'), libMessage: $('lib-message'), libSearch: $('lib-search'),
-}, catalogue);
-const overlay = $('overlay').getContext('2d'), cursorCtx = $('cursor').getContext('2d'), skeleton = $('skeleton').getContext('2d');
+// Accessible pointer and touch fallback; all controls also accept hand dwell/pinch.
+const stagePoint=e=>{const r=stage.getBoundingClientRect();return[(e.clientX-r.left)/scale,(e.clientY-r.top)/scale];};
+stage.addEventListener('pointerdown',e=>{if(/^(INPUT|SELECT|BUTTON|OPTION)$/.test(e.target.tagName)||e.target.closest('#tutor-log'))return;stage.setPointerCapture(e.pointerId);if(app.showcasing&&e.pointerType==='touch')app.galleryTouch('down',e.pointerId,...stagePoint(e));else app.mouse('down',...stagePoint(e));});
+stage.addEventListener('pointermove',e=>{if(app.showcasing&&e.pointerType==='touch')app.galleryTouch('move',e.pointerId,...stagePoint(e));else app.mouse('move',...stagePoint(e));});
+const release=e=>{if(app.showcasing&&e.pointerType==='touch')app.galleryTouch('up',e.pointerId,...stagePoint(e));else app.mouse('up',...stagePoint(e));};stage.addEventListener('pointerup',release);stage.addEventListener('pointercancel',release);
+stage.addEventListener('wheel',e=>{if(e.target.closest('#tutor'))return;e.preventDefault();app.mouse('wheel',...stagePoint(e),e.deltaY);},{passive:false});
+addEventListener('keydown',e=>{if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key==='/')e.preventDefault();app.key(e.key.toLowerCase());});
 
-// ---- fit the stage to the window ----
-let scale = 1;
-function fit() {
-  scale = Math.min(innerWidth / W, innerHeight / H);
-  stage.style.transform = `translate(${(innerWidth - W * scale) / 2}px, ${(innerHeight - H * scale) / 2}px) scale(${scale})`;
-  const ratio = Math.min(2, scale * (devicePixelRatio || 1));
-  scene.setSize(ratio);
-  for (const [canvas, ctx] of [[$('overlay'), overlay], [$('cursor'), cursorCtx]]) {
-    canvas.width = Math.round(W * ratio); canvas.height = Math.round(H * ratio); ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-  }
+function stopCamera(){cameraGeneration++;poseGeneration++;stream?.getTracks().forEach(track=>track.stop());video.srcObject?.getTracks().forEach(track=>track.stop());recognizer?.close();pose?.close();recognizer=stream=pose=null;video.srcObject=null;app.handsOn=app.handsLoading=false;poseLoading=false;lastHands=[];reader.tracks=[];spatial.clear();app.update([],performance.now()/1000);if(landing.active)landing.update([],performance.now()/1000,false);app.message='Camera off.';}
+async function toggleHands(){
+  if(app.handsLoading){if(video.srcObject)stopCamera();return;}
+  if(app.handsOn){stopCamera();return;}
+  const generation=++cameraGeneration;app.handsLoading=true;
+  try{const opened=await startHands(video);if(generation!==cameraGeneration){opened.stream.getTracks().forEach(track=>track.stop());opened.recognizer.close();return;}recognizer=opened.recognizer;stream=opened.stream;app.handsOn=true;lastVideoTime=-1;nextDetection=0;lastInference=performance.now()/1000;for(const track of stream.getTracks())track.addEventListener('ended',()=>{if(generation===cameraGeneration)stopCamera();},{once:true});app.message='Hands ready.';if(spatial.showPose)ensurePose();}
+  catch(error){if(generation===cameraGeneration){stopCamera();toast(error.message||'Hand tracking could not start.');}}
+  finally{if(generation===cameraGeneration)app.handsLoading=false;}
 }
-addEventListener('resize', fit); fit();
-
-// ---- mouse and keyboard ----
-const stagePoint = e => { const r = stage.getBoundingClientRect(); return [(e.clientX - r.left) / scale, (e.clientY - r.top) / scale]; };
-stage.addEventListener('pointerdown', e => {
-  if (/^(INPUT|SELECT|BUTTON|OPTION)$/.test(e.target.tagName) || e.target.closest?.('#tutor-log, #hand-settings')) return;
-  stage.setPointerCapture(e.pointerId); app.mouse('down', ...stagePoint(e));
-});
-stage.addEventListener('pointermove', e => app.mouse('move', ...stagePoint(e)));
-stage.addEventListener('pointerup', e => app.mouse('up', ...stagePoint(e)));
-stage.addEventListener('wheel', e => { if (e.target.closest?.('#tutor, #hand-settings')) return; e.preventDefault(); app.mouse('wheel', ...stagePoint(e), e.deltaY); }, { passive: false });
-addEventListener('keydown', e => {
-  if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
-  // Alt + Left / Right: back / forward between AirLab pages (the same as swiping).
-  if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); app.key(e.key === 'ArrowLeft' ? 'back' : 'forward'); return; }
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.key === '[' || e.key === ']') { changeSensitivity(e.key === ']' ? 1 : -1); return; }
-  if (e.key === '/') e.preventDefault();
-  app.key(e.key.toLowerCase());
-});
-addEventListener('pagehide', () => app.finishStroke());
-
-// ---- hands and the camera window ----
-const video = $('video'), reader = new Hands(), camera = $('camera'), camMsg = $('camera-msg'), camStatus = $('cam-status');
-let recognizer = null, stream = null, lastVideoTime = -1, nextDetection = 0, lastInference = 0, lastResult = null, lastHands = [];
-camera.addEventListener('pointerdown', e => { e.stopPropagation(); if (!e.target.closest('#cam-gear')) toggleHands(); });
-
-// ---- hand control settings ----
-const settings = $('hand-settings'), gear = $('cam-gear'), sens = $('sens'), smooth = $('smooth');
-function showSettings() { sens.value = $('sens-val').textContent = handSettings.sensitivity; smooth.value = $('smooth-val').textContent = handSettings.smoothing; }
-function placeSettings() { settings.style.left = camera.offsetLeft + camera.offsetWidth - 229 + 'px'; settings.style.top = Math.max(8, camera.offsetTop - settings.offsetHeight - 8) + 'px'; }
-gear.addEventListener('click', e => {
-  e.stopPropagation(); settings.hidden = !settings.hidden; gear.setAttribute('aria-expanded', String(!settings.hidden));
-  if (!settings.hidden) { showSettings(); placeSettings(); }
-});
-sens.addEventListener('input', () => { setHandSettings({ sensitivity: sens.value }); showSettings(); });
-smooth.addEventListener('input', () => { setHandSettings({ smoothing: smooth.value }); showSettings(); });
-$('hand-reset').addEventListener('click', () => { setHandSettings({ sensitivity: 5, smoothing: 5 }); showSettings(); });
-addEventListener('pointerdown', e => { if (!settings.hidden && !e.target.closest('#hand-settings, #cam-gear')) { settings.hidden = true; gear.setAttribute('aria-expanded', 'false'); } }, true);
-function changeSensitivity(step) {
-  setHandSettings({ sensitivity: handSettings.sensitivity + step }); showSettings();
-  toast(`Hand sensitivity ${handSettings.sensitivity} / 10`, 1500);
+async function ensurePose(){
+  if(!app.handsOn||!spatial.showPose||pose||poseLoading)return;
+  const generation=++poseGeneration;poseLoading=true;spatial.settings.querySelector('.spatial-feedback').textContent='Loading body tracking…';
+  try{const detector=await startPose();if(generation!==poseGeneration||!app.handsOn||!spatial.showPose){detector.close();return;}pose=detector;lastPoseVideoTime=-1;nextPose=0;spatial.settings.querySelector('.spatial-feedback').textContent='Body tracking ready.';}
+  catch(error){if(generation===poseGeneration){spatial.settings.querySelector('.spatial-feedback').textContent='Body tracking could not load. Toggle it off and on to retry.';console.warn('Pose tracking unavailable:',error);}}
+  finally{if(generation===poseGeneration)poseLoading=false;}
 }
+addEventListener('airlab-pose',()=>{if(spatial.showPose)ensurePose();else{poseGeneration++;pose?.close();pose=null;poseLoading=false;spatial.poseFrames=[];}});
+addEventListener('airlab-calibrate',()=>{reader.tracks=[];app.zoomControl.reset();app.manip=null;});
+addEventListener('airlab-reset-model',()=>{if(landing.active)landing.reset();else{app.activate('reset');app.galleryOffset.set(0,0,0);}});
+addEventListener('airlab-library-tools',()=>{if(landing.active)landing.root.querySelector('.landing-launch').click();app.catalogueOpen=true;app.libraryOpen=true;app.renderLibrary();});
+addEventListener('pagehide',e=>{stopCamera();app.finishStroke();if(!e.persisted)appSky?.dispose();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){dispatchHands([],performance.now()/1000);spatial.receiveHands([],performance.now()/1000);}else{lastVideoTime=lastPoseVideoTime=-1;nextDetection=nextPose=0;}});
 
-function cameraMessage(text) { camMsg.textContent = text; }
-
-async function toggleHands() {
-  if (app.handsLoading) return;
-  if (app.handsOn) {
-    stream?.getTracks().forEach(t => t.stop()); recognizer?.close(); recognizer = stream = null;
-    app.handsOn = false; app.cursor = null; app.update([], performance.now() / 1000);
-    app.inputStatus = 'Mouse mode / drag + scroll'; camera.classList.remove('live');
-    drawSkeleton(null); cameraMessage('Camera off. Click here to use your hands again.');
-    app.message = 'Camera off. Mouse control only.'; app.rebuildButtons(); app.renderLibrary(); return;
-  }
-  app.handsLoading = true; cameraMessage('Starting the camera and loading hand tracking (about 8 MB the first time)…');
-  camera.querySelector('.cam-btn').textContent = 'Starting…';
-  try {
-    ({ recognizer, stream } = await startHands(video));
-    app.handsOn = true; camera.classList.add('live'); app.inputStatus = 'Waiting for hands';
-    app.message = 'Hands on. Point and hold to choose; pinch and move to rotate.';
-    app.libraryMessage = 'Hands on. Point at a subject or model and hold to choose. Pinch and drag the list to scroll.'; app.renderLibrary();
-  } catch (e) {
-    stream?.getTracks().forEach(t => t.stop()); stream = null;
-    cameraMessage(e.message || 'Hand tracking could not start.'); toast(e.message || 'Hand tracking could not start.');
-  } finally { app.handsLoading = false; camera.querySelector('.cam-btn').textContent = 'Allow camera'; }
+function toStageHands(hands){const r=stage.getBoundingClientRect(),point=p=>[(p[0]/W*innerWidth-r.left)/r.width*W,(p[1]/H*innerHeight-r.top)/r.height*H];return hands.map(hand=>({...hand,tip:point(hand.tip),pinchPoint:point(hand.pinchPoint),palm:point(hand.palm)}));}
+function dispatchHands(hands,now){
+  spatial.receiveHands(hands,now);const consumed=spatial.routeHands(hands,now);
+  if(landing.active)landing.update(consumed?[]:hands,now,app.handsOn);
+  else app.update(consumed?[]:toStageHands(hands),now);
 }
-
-// What the camera window says it sees, in the same words as the gesture guide.
-function gestureName(hands) {
-  if (!hands.length) return 'No hand in view';
-  const pinches = hands.filter(h => h.pinch).length;
-  if (pinches >= 2) return '🤏🤏 Two pinches';
-  if (hands.filter(h => h.gesture === 'Open_Palm').length >= 2) return '🖐🖐 Two open hands';
-  const h = hands.find(v => v.key === app.pointer.owner) || hands[0];
-  if (h.pinch) return '🤏 Pinch';
-  if (h.pointing) return '☝ Pointing';
-  if (h.gesture === 'Open_Palm') return '🖐 Open hand';
-  return '✋ Hand seen';
-}
-
-function drawSkeleton(result, hands = []) {
-  const w = skeleton.canvas.width, ht = skeleton.canvas.height;
-  skeleton.clearRect(0, 0, w, ht);
-  if (!result) return;
-  // The reach box: this part of the picture covers the whole AirLab screen.
-  skeleton.setLineDash([5, 5]); skeleton.strokeStyle = 'rgba(233,237,231,.45)'; skeleton.lineWidth = 1.5;
-  skeleton.strokeRect(REACH_X[0] * w, REACH_Y[0] * ht, (REACH_X[1] - REACH_X[0]) * w, (REACH_Y[1] - REACH_Y[0]) * ht);
-  skeleton.setLineDash([]);
-  (result.landmarks || []).forEach((hand, i) => {
-    const h = hands[i], color = h?.pinch ? '#f6ca6c' : h?.pointing ? '#6D50FC' : '#e9ede7';
-    // The preview is mirrored, so mirror the points too.
-    const pts = hand.map(p => [(1 - p.x) * w, p.y * ht]);
-    skeleton.strokeStyle = color; skeleton.lineWidth = 2.5; skeleton.beginPath();
-    for (const [a, b] of HAND_EDGES) { skeleton.moveTo(...pts[a]); skeleton.lineTo(...pts[b]); }
-    skeleton.stroke(); skeleton.fillStyle = color;
-    for (const p of pts) { skeleton.beginPath(); skeleton.arc(p[0], p[1], 3, 0, 7); skeleton.fill(); }
-    skeleton.beginPath(); skeleton.arc(...pts[8], 7, 0, 7); skeleton.lineWidth = 2; skeleton.stroke();
-  });
-}
-
-// ---- frame loop ----
-let last = performance.now();
-function loop(t) {
-  const now = t / 1000, dt = Math.min(0.1, (t - last) / 1000); last = t;
-  if (app.handsOn && recognizer && video.readyState >= 2) {
-    if (video.currentTime !== lastVideoTime && now >= nextDetection) {
-      lastVideoTime = video.currentTime;
-      try {
-        lastResult = recognizer.recognizeForVideo(video, t);
-        lastHands = reader.read(lastResult, app.strokeOwner, true, now);
-        app.update(lastHands, now); lastInference = now;
-        drawSkeleton(lastResult, lastHands);
-      } catch (e) { console.warn('Hand tracking frame skipped:', e); }
-      nextDetection = now + 1 / 30;
+let last=performance.now();
+function loop(time){
+  const now=time/1000,dt=Math.min(.1,(time-last)/1000);last=time;
+  if(!document.hidden){
+    if(app.handsOn&&recognizer&&video.readyState>=2){
+      if(video.currentTime!==lastVideoTime&&now>=nextDetection){lastVideoTime=video.currentTime;const begin=performance.now();try{const result=recognizer.recognizeForVideo(video,time);lastHands=reader.read(result,app.strokeOwner,true,now,p=>spatial.screenPoint(p));if(spatial.mode==='passthrough')lastHands=lastHands.filter(h=>h.tip[0]>=0&&h.tip[0]<=W&&h.tip[1]>=0&&h.tip[1]<=H);dispatchHands(lastHands,now);lastInference=now;}catch(error){console.warn('Hand tracking frame skipped:',error);}nextDetection=now+Math.max(1/spatial.handHz,(performance.now()-begin)/1000*1.3);}
+      if(now-lastInference>.3){lastHands=[];dispatchHands([],now);}
+      if(pose&&spatial.showPose&&video.currentTime!==lastPoseVideoTime&&now>=nextPose){lastPoseVideoTime=video.currentTime;const begin=performance.now();try{spatial.receivePose(pose.detectForVideo(video,time),now);}catch(error){console.warn('Pose frame skipped:',error);}nextPose=now+Math.max(1/(dt>.045?Math.min(4,spatial.poseHz):spatial.poseHz),(performance.now()-begin)/1000*3);}
     }
-    // Stale hands can never keep a gesture active.
-    if (now - lastInference > 0.35) { app.update([], now); lastHands = []; drawSkeleton({ landmarks: [] }); }
-    camStatus.textContent = `${gestureName(lastHands)}  ·  ${app.inputStatus}`;
+    if(landing.active)landing.frame(now,app);else{appSky?.render(now);app.frame(dt,now,overlay,cursorCtx);}spatial.render(now);
   }
-  app.frame(dt, now, overlay, cursorCtx);
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-
-// Like the desktop app, AirLab starts with hand control: the browser asks for the camera
-// straight away. If it is refused, the mouse still works and the camera window explains how to allow it.
-navigator.permissions?.query({ name: 'camera' }).then(p => {
-  if (p.state === 'denied') cameraMessage('The camera is blocked for this site. Click the camera icon in the address bar, choose Allow, then click here.');
-  p.onchange = () => { if (p.state === 'granted' && !app.handsOn) toggleHands(); };
-}).catch(() => {});
-toggleHands();
-
-// Expose for debugging in the console.
-window.__airlab = { app, scene, drawSkeleton };
+window.__airlab={app,scene,spatial,landing,dispatchHands,stopCamera,toggleHands,ensurePose,toStageHands};

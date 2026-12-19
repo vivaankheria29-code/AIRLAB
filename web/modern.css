@@ -1,0 +1,70 @@
+/* Current interface only: original DOM remains an internal compatibility layer. */
+#library, #buttons, #stage > header, #stage > .panel, #stage > footer,
+#stage > .model-name, #stage > .subtitle, #stage > #attribution, #stage > .disclaimer { display:none !important; }
+#camera { display:none; }
+#camera.modern-camera-visible, #camera.gallery-camera-visible { display:block; }
+#stage.modern-workspace > #gl { clip-path:none; }
+.modern-workbench { position:absolute; inset:0; z-index:18; pointer-events:none; color:#fff; font-family:Arial,sans-serif; }
+.modern-workbench[hidden] { display:none; }
+.modern-top { position:absolute; top:26px; left:28px; right:28px; display:flex; align-items:center; justify-content:space-between; gap:20px; }
+.modern-top h2 { margin:0; font-size:24px; font-weight:800; letter-spacing:-.7px; }
+.modern-top > div { display:flex; gap:10px; }
+.modern-top button, .modern-dock button { pointer-events:auto; position:relative; overflow:hidden; border:1px solid #ffffff60; background:#10466b90; color:#fff; padding:12px 17px; border-radius:26px; font:600 13px Arial,sans-serif; cursor:pointer; backdrop-filter:blur(10px); }
+.modern-dock { position:absolute; bottom:29px; left:50%; transform:translateX(-50%); display:flex; gap:8px; white-space:nowrap; }
+.modern-dock button.active { background:#fff; color:#123e60; }
+.modern-workbench button.disabled { opacity:.45; }
+.modern-workbench button b { position:absolute; bottom:0; left:0; height:3px; background:#75dfff; }
+.modern-workspace-status { position:absolute; bottom:83px; left:260px; right:260px; text-align:center; font-size:12px; line-height:1.4; }
+.modern-overlay { position:fixed; inset:0; z-index:200; display:flex; align-items:center; justify-content:center; padding:24px; background:#062e4eab; backdrop-filter:blur(12px); font:16px/1.5 Arial,sans-serif; color:#163b54; }
+.modern-overlay[hidden] { display:none; }
+.modern-dialog { width:min(960px,100%); max-height:92vh; overflow:auto; border-radius:24px; padding:26px; background:#f6fbfffa; box-shadow:0 20px 80px #001d4166; }
+.modern-dialog > header { position:static; width:auto; height:auto; pointer-events:auto; display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; }
+.modern-dialog header p { font-weight:800; font-size:12px; letter-spacing:3px; margin:0 0 4px; }
+.modern-dialog h2 { font-size:28px; letter-spacing:-1px; margin:0; }
+.modern-overlay button, .modern-overlay select, .modern-overlay input, .modern-overlay a { font:inherit; }
+.modern-overlay button { position:relative; overflow:hidden; cursor:pointer; border:1px solid #bcd3e3; color:#174260; background:transparent; border-radius:12px; padding:10px 15px; }
+.modern-overlay button:hover { background:#e3f1fb; }
+.modern-overlay button:disabled { opacity:.5; cursor:wait; }
+.modern-overlay button[aria-pressed=true] { color:#fff; background:#145783; border-color:#145783; }
+.modern-overlay :is(button,input,select,a):focus-visible { outline:3px solid #2089d3; outline-offset:3px; }
+.modern-tabs { display:flex; gap:7px; margin-bottom:20px; flex-wrap:wrap; }
+.modern-tabs button { border:0; border-radius:24px; padding:9px 16px; }
+.modern-search { display:grid; grid-template-columns:1fr auto auto; gap:8px; margin-bottom:12px; }
+.modern-search input, .modern-overlay select { min-width:0; border:1px solid #bcd3e3; padding:11px 14px; border-radius:12px; background:#fff; color:#16405b; }
+.modern-overlay select { appearance:none; padding-right:32px; background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23145783' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center; }
+.modern-filters, .modern-action-row { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:12px 0; }
+.modern-filters select { flex:1; }
+.modern-results { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.modern-results .modern-result { display:flex; text-align:left; align-items:center; gap:14px; border-radius:16px; min-height:104px; padding:14px; }
+.modern-result img { width:65px; height:65px; object-fit:cover; border-radius:10px; }
+.modern-result strong { display:block; font-size:16px; line-height:1.35; }
+.modern-result small { display:block; font-size:13px; opacity:.75; margin-top:6px; }
+.modern-dialog-status { margin:15px 0 0; font-size:14px; min-height:21px; }
+.modern-description { line-height:1.6; }
+.modern-structures { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px; max-height:240px; overflow:auto; }
+.modern-overlay #inspector { display:block !important; margin:0; padding:18px 0; height:auto; min-height:130px; }
+.modern-overlay #inspector h2 { font-size:24px; }
+.modern-overlay #inspector p { font-size:16px; line-height:1.6; }
+.modern-overlay #tutor { padding:0; font-size:16px; }
+.modern-overlay #tutor[hidden] { display:none; }
+.modern-overlay #tutor-select, .modern-overlay #tutor-input { font-size:16px; padding:10px; }
+.modern-overlay #tutor-log { height:260px; max-height:35vh; }
+.modern-overlay #tutor-form { height:auto; display:flex; }
+.modern-overlay #tutor-input { flex:1; width:auto; }
+.modern-overlay #tutor-form button { width:auto; font-size:16px; }
+.modern-file { display:block; margin-top:24px; }
+.modern-file input { display:block; margin-top:10px; max-width:100%; }
+#cursor.modern-full-cursor { position:fixed; inset:0; width:100vw !important; height:100vh !important; z-index:220; pointer-events:none; }
+.modern-overlay .gesture-hover { outline:2px solid #2a9ee5; }
+.modern-overlay button::after { content:''; position:absolute; bottom:0; left:0; height:3px; width:var(--hold,0%); background:#42bafb; pointer-events:none; }
+@media(max-width:650px) {
+  .modern-overlay { padding:10px; }
+  .modern-dialog { border-radius:18px; padding:18px; max-height:96vh; }
+  .modern-dialog h2 { font-size:24px; }
+  .modern-search { grid-template-columns:1fr auto; }
+  .modern-search input { grid-column:1/-1; }
+  .modern-results { grid-template-columns:1fr; }
+  .modern-tabs { gap:3px; }
+  .modern-tabs button { padding:8px 10px; font-size:14px; }
+}
+@media(prefers-reduced-motion:reduce) { .modern-overlay { backdrop-filter:none; } }
