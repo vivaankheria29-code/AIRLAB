@@ -38,6 +38,8 @@
 #stage #gallery .gallery-explore { font-weight:800; }
 #stage #gallery .gallery-title { text-shadow:0 4px 22px #00376536; }
 .modern-overlay { background:#04294870; backdrop-filter:blur(12px) saturate(130%); }
+/* The AI tutor is a side drawer: keep the model behind it sharp and uncovered. */
+.modern-overlay[data-kind=tutor] { background:transparent; backdrop-filter:none; }
 .modern-dialog,#spatial-settings,#spatial-keyboard,#spatial-options {
   background:linear-gradient(140deg,#ffffffed,#e2f5ffdb),#e5f6ff85;
   border:1px solid #fff; box-shadow:var(--rim),0 28px 96px #001f4059;
