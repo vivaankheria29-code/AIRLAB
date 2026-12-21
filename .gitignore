@@ -1,19 +1,9 @@
 # Secrets
-sketchfab_token.txt
 .env
+.env.local
+web/.env.local
 
-# Python
-.venv/
-__pycache__/
-*.pyc
-
-# Downloaded / generated data (re-created by the app; too large for GitHub)
-model_cache/
-model_cache.zip
-gesture_recognizer.task
-*.download
-*.tmp
-
-# Personal lesson notes
-airlab_notes.json
+# Local tooling
 .vercel
+node_modules/
+.DS_Store

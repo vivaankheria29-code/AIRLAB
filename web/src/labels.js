@@ -1,5 +1,5 @@
 // Science names for the meshes inside downloaded models (data: part_labels.json,
-// built by tools/build_part_labels.py; the desktop app uses the same file via airlab_labels.py).
+// built by tools/build-part-labels.mjs).
 let data = null;
 
 export async function loadLabels() {

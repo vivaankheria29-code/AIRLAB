@@ -1,9 +1,0 @@
-numpy>=1.26,<3
-opencv-contrib-python>=4.9,<6
-mediapipe==0.10.32
-moderngl>=5.10,<6
-glcontext>=3.0,<4
-pyvirtualcam>=0.12,<1
-trimesh==4.12.2
-DracoPy>=1.5,<2
-Pillow>=10,<14
