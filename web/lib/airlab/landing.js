@@ -61,6 +61,7 @@ export class Landing {
     const intro=quiet||this.interacting||this.handActive?0:Math.max(0,1-(now-this.firstFrame)/1.35)**3;
     this.title.scale.setScalar(Math.min(1,.65*w/h)*(1-.18*intro));
     this.title.position.y=-intro*.55;this.title.visible=true;
+    if(![this.pose.pitch,this.pose.yaw,this.pose.roll,this.pose.zoom,this.position.x,this.position.y,this.position.z].every(Number.isFinite))this.reset();
     this.group.rotation.set(this.pose.pitch,this.pose.yaw,this.pose.roll);this.group.scale.setScalar(this.pose.zoom*(Math.min(1,1.26*w/h)));this.group.position.copy(this.position);
     this.group.rotation.z+=intro*.64;
     this.group.position.y+=intro*1.45;
