@@ -1,7 +1,7 @@
 import { TubeLiquid } from './liquid.js';
 import { LandingClouds } from './clouds.js';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createTubeGeometry } from './tube-shape.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { AirLab } from './app.js';
 import { GesturePointer, DwellSelection, SmoothZoom } from './tracking.js';
@@ -29,7 +29,7 @@ export class Landing {
     const title=document.createElement('canvas'); title.width=2048;title.height=512;const tc=title.getContext('2d');tc.fillStyle='#fff';tc.textAlign='center';tc.textBaseline='middle';tc.font='900 430px Arial';tc.fillText('AIRLAB',1024,270,2000);
     this.titleTexture=new THREE.CanvasTexture(title);this.title=new THREE.Mesh(new THREE.PlaneGeometry(8,2),new THREE.MeshBasicMaterial({map:this.titleTexture,alphaTest:.5,depthWrite:true,toneMapped:false}));this.title.position.z=-1;this.scene.add(this.title);
     this.cloudEffect = new LandingClouds();
-    new GLTFLoader().load('/public/models/test-tube.glb',g=>{if(!this.active){g.scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});return;}g.scene.traverse(o=>{if(o.isMesh){o.material.dispose();o.material=new THREE.MeshPhysicalMaterial({color:0xffffff,metalness:0,roughness:.075,transmission:1,thickness:.045,ior:1.46,envMapIntensity:1.2,clearcoat:1,side:THREE.FrontSide});}});this.group.add(g.scene);},undefined,e=>{this.root.querySelector('.landing-error').textContent='The 3D model could not load. Reload to try again.';console.error(e);});
+    this.glass=new THREE.Mesh(createTubeGeometry(),new THREE.MeshPhysicalMaterial({color:0xffffff,metalness:0,roughness:.05,transmission:1,thickness:.06,ior:1.47,envMapIntensity:1.3,clearcoat:1,clearcoatRoughness:.04,specularIntensity:1}));this.glass.renderOrder=1;this.group.add(this.glass);
     this.root.querySelector('.landing-launch').onclick=()=>{if(!this.active)return;this.active=false;this.root.inert=true;this.root.classList.add('leaving');document.body.classList.remove('landing-active');launch();document.querySelector('.gallery-subjects .selected')?.focus({preventScroll:true});setTimeout(()=>this.dispose(),650);};
     this.root.querySelector('.landing-brand').onclick=e=>{e.preventDefault();this.reset();};
     this.points=new Map();this.canvas.style.touchAction='none';
