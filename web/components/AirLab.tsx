@@ -69,11 +69,24 @@ export default function AirLab() {
               <select id="tutor-select" title="Ollama model on this computer" disabled>
                 <option>Ollama not connected</option>
               </select>
+              <button id="tutor-speak" type="button" className="tutor-icon" aria-pressed="true" aria-label="Read answers aloud" title="Read answers aloud" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+                  <path className="wave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />
+                  <path className="mute" d="M16 9.5l5 5M21 9.5l-5 5" />
+                </svg>
+              </button>
             </div>
             <p id="tutor-about" />
             <div id="tutor-log" />
             <form id="tutor-form" autoComplete="off">
-              <input id="tutor-input" maxLength={300} placeholder="Type a question..." />
+              <input id="tutor-input" maxLength={300} placeholder="Type or tap the mic..." enterKeyHint="send" />
+              <button id="tutor-mic" type="button" className="tutor-icon" aria-pressed="false" aria-label="Ask by voice" title="Ask by voice" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="9" y="3" width="6" height="11" rx="3" />
+                  <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" />
+                </svg>
+              </button>
               <button type="submit">Send</button>
             </form>
           </div>

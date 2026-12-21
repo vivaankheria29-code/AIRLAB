@@ -33,7 +33,7 @@ export class ModernUI {
     const dialog=this.root.querySelector('.modern-dialog');dialog.setAttribute('aria-modal',String(this.modal));this.workbench.querySelector('[data-action="modern:tutor"]').setAttribute('aria-pressed',String(kind==='tutor'));
     this.root.querySelector('.modern-dialog').scrollTop=0;
     const cursor=document.getElementById('cursor');document.body.append(cursor);cursor.classList.add('modern-full-cursor');
-    this.render();if(kind==='tutor')this.root.querySelector('#tutor-input').focus({preventScroll:true});else this.root.querySelector('.modern-close').focus();
+    this.render();const mic=kind==='tutor'&&this.root.querySelector('#tutor-mic:not([hidden])');(mic||this.root.querySelector('.modern-close')).focus({preventScroll:true});
   }
   close(returnGallery=true){
     if(!this.opened)return;this.workbench.inert=false;this.opened=false;this.root.hidden=true;this.workbench.querySelector('[data-action="modern:tutor"]').setAttribute('aria-pressed','false');

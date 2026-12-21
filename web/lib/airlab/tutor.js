@@ -1,5 +1,7 @@
 // AI tutor: talks to Ollama running on the student's own computer (official API on port 11434).
 // Nothing goes to a server: the page calls http://127.0.0.1:11434 directly from the browser.
+import { Listener, Speaker } from './voice.js';
+
 const HOSTS = ['http://127.0.0.1:11434', 'http://localhost:11434'];
 const MODEL_KEY = 'airlab-ollama-model';
 const MAX_HISTORY = 8;
@@ -114,12 +116,58 @@ export class TutorPanel {
     this.dot = $('tutor-dot'); this.form = $('tutor-form'); this.input = $('tutor-input');
     this.select.addEventListener('change', () => { localStorage.setItem(MODEL_KEY, this.select.value); this.note(`Using ${this.select.value}.`); });
     this.form.addEventListener('submit', e => { e.preventDefault(); const q = this.input.value.trim(); if (q) { this.input.value = ''; this.ask(q, q); } });
+    this.setupVoice($('tutor-mic'), $('tutor-speak'));
+  }
+
+  setupVoice(mic, speak) {
+    this.mic = mic; this.speakButton = speak;
+    this.speaker = new Speaker(on => this.root.classList.toggle('speaking', on));
+    if (Speaker.supported) {
+      speak.hidden = false;
+      const sync = () => { speak.setAttribute('aria-pressed', String(this.speaker.enabled)); speak.title = this.speaker.enabled ? 'Reading answers aloud (tap to mute)' : 'Answers are muted (tap to read aloud)'; };
+      speak.addEventListener('click', () => { this.speaker.setEnabled(!this.speaker.enabled); sync(); });
+      sync();
+    }
+    if (!Listener.supported) return;
+    mic.hidden = false;
+    this.listener = new Listener({
+      onState: on => {
+        mic.setAttribute('aria-pressed', String(on));
+        mic.setAttribute('aria-label', on ? 'Listening. Tap to finish' : 'Ask by voice');
+        mic.title = mic.getAttribute('aria-label');
+        this.form.classList.toggle('listening', on);
+        this.input.placeholder = on ? 'Listening...' : 'Type or tap the mic...';
+        if (!on && this.listener && !this.listener.text) this.input.value = '';
+      },
+      onText: text => { this.input.value = text; },
+      onDone: text => {
+        if (!text) { this.note("I didn't hear anything. Tap the mic and try again.", 'sys'); return; }
+        this.input.value = ''; this.ask(text, text);
+      },
+      onError: code => {
+        this.input.value = '';
+        const msg = {
+          'not-allowed': 'The microphone is blocked. Allow microphone access for this site in the browser, then tap the mic again.',
+          'service-not-allowed': 'This browser does not allow speech input here. You can still type your question.',
+          'audio-capture': 'No microphone was found. Plug one in, or type your question.',
+          network: 'Speech input needs the internet in this browser and could not connect. You can type your question instead.',
+          'language-not-supported': 'Speech input does not support this language here. You can type your question instead.',
+        }[code] || 'Speech input stopped. Tap the mic to try again, or type your question.';
+        this.note(msg, 'setup');
+      },
+    });
+    mic.addEventListener('click', () => {
+      if (this.listener.listening) { this.listener.stop(); return; }
+      this.speaker.stop(); // don't let the tutor's voice be heard as the question
+      this.listener.start();
+    });
   }
 
   get model() { return this.select.value; }
 
   show(open) {
     this.root.hidden = !open;
+    if (!open) { this.listener?.cancel(); this.speaker?.stop(); }
     if (open && this.state !== 'ready' && this.state !== 'checking') this.detect();
   }
 
@@ -199,14 +247,16 @@ export class TutorPanel {
     this.note(shown, 'you');
     const bubble = this.note('Thinking...', 'ai pending');
     const messages = [{ role: 'system', content: systemPrompt(ctx) }, ...this.history, { role: 'user', content: question }];
-    this.busy = true;
+    this.busy = true; this.speaker.begin();
     try {
-      const answer = await this.ollama.chat(this.model, messages, text => { bubble.textContent = text || 'Thinking...'; bubble.classList.remove('pending'); this.scroll(); }, controller.signal);
+      const answer = await this.ollama.chat(this.model, messages, text => { bubble.textContent = text || 'Thinking...'; bubble.classList.remove('pending'); this.speaker.feed(text); this.scroll(); }, controller.signal);
       bubble.textContent = answer || 'The model gave an empty answer. Try again or pick another model.';
+      if (controller === this.controller) this.speaker.end(answer);
       this.history.push({ role: 'user', content: question }, { role: 'assistant', content: answer });
       this.history = this.history.slice(-MAX_HISTORY);
     } catch (err) {
       if (err.name === 'AbortError') { bubble.textContent += ' (stopped)'; return; }
+      this.speaker.stop();
       bubble.className = 'msg setup';
       bubble.textContent = `Couldn't get an answer: ${err.message}. Is Ollama still running?`;
       if (/fetch|network/i.test(err.message)) { this.state = 'offline'; this.setDot(); this.app.rebuildButtons(); }

@@ -236,3 +236,29 @@ body:has(#spatial-keyboard:not([hidden])) #spatial-keyboard { max-height:43dvh; 
 .modern-dialog,#spatial-settings {
   box-shadow:inset 0 1px 1px #ffffffa8,inset 1px 0 0 #ffffff30,inset 0 -1px 2px #bfe9ff56,0 24px 68px #001f4052;
 }
+
+/* AI tutor voice: mic (speech to text) and speaker (read answers aloud). */
+.modern-dialog #tutor .tutor-model { gap:10px; }
+.modern-dialog #tutor-form { gap:8px; }
+.modern-dialog #tutor button:is(#tutor-mic,#tutor-speak) { flex:none; width:44px; height:44px; min-height:44px; padding:0; display:grid; place-items:center;
+  border-radius:50%; color:white; background:var(--air-control); border:var(--air-edge); box-shadow:var(--air-shadow); position:relative; }
+.modern-dialog #tutor button:is(#tutor-mic,#tutor-speak)[hidden] { display:none; }
+.modern-dialog #tutor button:is(#tutor-mic,#tutor-speak):hover { background-color:#c0edff30; }
+.modern-dialog #tutor button:is(#tutor-mic,#tutor-speak):focus-visible { outline:2px solid #fff; outline-offset:2px; }
+.tutor-icon svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+.tutor-icon svg rect, #tutor-speak svg path:first-child { fill:currentColor; fill-opacity:.18; }
+#tutor-speak .mute { display:none; }
+#tutor-speak[aria-pressed=false] .mute { display:inline; }
+#tutor-speak[aria-pressed=false] .wave { display:none; }
+.modern-dialog #tutor #tutor-speak[aria-pressed=false] { opacity:.75; }
+/* Speaking: the speaker icon's waves pulse. */
+#tutor.speaking #tutor-speak[aria-pressed=true] .wave { animation:tutor-wave 1s ease-in-out infinite; }
+@keyframes tutor-wave { 50% { opacity:.25; } }
+/* Listening: the mic turns red with a pulsing ring. */
+.modern-dialog #tutor #tutor-mic[aria-pressed=true] { color:#fff; background:#e5484d; border-color:#ffd0d0; }
+#tutor-mic[aria-pressed=true]::after { content:""; position:absolute; inset:-5px; border-radius:50%; border:2px solid #ff8a8f; animation:tutor-ring 1.3s ease-out infinite; pointer-events:none; }
+@keyframes tutor-ring { from { transform:scale(.9); opacity:1; } to { transform:scale(1.35); opacity:0; } }
+#tutor-form.listening #tutor-input { border-color:#ff8a8f; }
+@media(prefers-reduced-motion:reduce) {
+  #tutor-mic[aria-pressed=true]::after, #tutor.speaking #tutor-speak .wave { animation:none; }
+}
