@@ -69,6 +69,12 @@ async function preferOnDevice(rec) {
 const SPEAK_KEY = 'airlab-tutor-speak';
 const synth = typeof window !== 'undefined' ? window.speechSynthesis : null;
 
+// macOS ships joke and robotic voices under English; never read answers with them.
+const NOVELTY = /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Junior|Ralph|Fred|Kathy|Princess|Deranged|Hysterical|Grandma|Grandpa|Rocko|Shelley|Flo|Eddy|Reed|Sandy)\b/i;
+const HIGH_QUALITY = /\b(Natural|Neural|Premium|Enhanced|Online)\b/i;
+// Clear voices that most systems have, best first.
+const PREFERRED = ['Google US English', 'Google UK English Female', 'Microsoft Aria', 'Microsoft Jenny', 'Microsoft Zira', 'Ava', 'Samantha', 'Allison', 'Zoe', 'Serena', 'Karen', 'Moira', 'Daniel', 'Tessa', 'Rishi', 'Google UK English Male'];
+
 /** Reads tutor answers aloud, a sentence at a time while they stream in. */
 export class Speaker {
   static get supported() { return !!synth; }
@@ -84,9 +90,19 @@ export class Speaker {
   setEnabled(on) { this.enabled = on; localStorage.setItem(SPEAK_KEY, on ? 'on' : 'off'); if (!on) this.stop(); }
 
   pickVoice() {
-    const voices = synth.getVoices(), want = lang().toLowerCase(), base = want.split('-')[0];
-    const score = v => (v.lang.toLowerCase() === want ? 4 : v.lang.toLowerCase().startsWith(base) ? 2 : 0) + (v.localService ? 1 : 0) + (v.default ? 0.5 : 0);
-    this.voice = voices.filter(v => v.lang.toLowerCase().startsWith(base)).sort((a, b) => score(b) - score(a))[0] || null;
+    const voices = synth.getVoices().filter(v => /^en\b/i.test(v.lang) && !NOVELTY.test(v.name));
+    const region = lang().toLowerCase();
+    const score = v => {
+      const name = v.name;
+      let s = 0;
+      if (HIGH_QUALITY.test(name)) s += 100;           // neural / premium voices (Edge, macOS, Windows)
+      const i = PREFERRED.findIndex(p => name.startsWith(p));
+      if (i >= 0) s += 60 - i;                         // known clear, natural voices
+      if (v.lang.toLowerCase() === region) s += 3;     // the student's own accent breaks ties
+      if (v.default) s += 1;
+      return s;
+    };
+    this.voice = voices.sort((a, b) => score(b) - score(a))[0] || null;
   }
 
   /** A new answer is starting. */
@@ -107,7 +123,7 @@ export class Speaker {
     text = text.replace(/\s+/g, ' ').trim(); if (!text) return;
     const u = new SpeechSynthesisUtterance(text);
     if (this.voice) { u.voice = this.voice; u.lang = this.voice.lang; } else u.lang = lang();
-    u.rate = 1; u.pitch = 1;
+    u.rate = 0.95; u.pitch = 1;
     const gen = this.gen, done = () => { if (gen !== this.gen) return; this.queue = Math.max(0, this.queue - 1); if (!this.queue) this.onState(false); };
     u.onend = done; u.onerror = done;
     this.queue++; this.onState(true);
