@@ -1,11 +1,12 @@
 {
-  "name": "airlab-web",
+  "name": "airlab",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "dev:https": "next dev --experimental-https",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "labels": "node scripts/build-part-labels.mjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "0.10.14",

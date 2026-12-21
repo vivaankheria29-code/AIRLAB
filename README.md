@@ -10,40 +10,38 @@ Hand tracking runs on your device with MediaPipe and no video is recorded or upl
 
 ## Tech stack
 
-- [Next.js](https://nextjs.org) 16 (App Router) with React 19. The page shell is a React component (`web/components/AirLab.tsx`); the lab itself is still the original JavaScript modules in `web/lib/airlab/`, started once on the client.
+- [Next.js](https://nextjs.org) 16 (App Router) with React 19. The page shell is a React component (`components/AirLab.tsx`); the lab itself is still the original JavaScript modules in `lib/airlab/`, started once on the client.
 - [Three.js](https://threejs.org) 0.160 for 3D, from npm.
 - [MediaPipe](https://ai.google.dev/edge/mediapipe) hand and pose tracking from npm, running in the browser. Its WASM files and models are still fetched from jsDelivr and Google Storage.
-- One route handler (`web/app/api/download/route.ts`) plus a proxy rewrite and security headers in `web/next.config.ts`, hosted on [Vercel](https://vercel.com).
+- One route handler (`app/api/download/route.ts`) plus a proxy rewrite and security headers in `next.config.ts`, hosted on [Vercel](https://vercel.com).
 - Optional AI tutor through [Ollama](https://ollama.com) on the visitor's own computer.
 
 ## Run it locally
 
-Everything lives in `web/`. The camera needs `https://` or `localhost`.
+The camera needs `https://` or `localhost`.
 
 ```bash
-cd web
 npm install
 npm run dev
 ```
 
 Open http://localhost:3000. To try hand tracking from a phone on your network, use `npm run dev:https`, which serves over a self-signed certificate.
 
-For Sketchfab downloads, put your token in `web/.env.local` as `SKETCHFAB_API_TOKEN=...` first (it is gitignored). Get a free token from your Sketchfab account settings.
+For Sketchfab downloads, put your token in `.env.local` as `SKETCHFAB_API_TOKEN=...` first (it is gitignored). Get a free token from your Sketchfab account settings.
 
 ## Deploy
 
-Import this repo in Vercel, set **Root Directory** to `web` and the framework to **Next.js**, and add the `SKETCHFAB_API_TOKEN` environment variable. Or from the command line:
+Import this repo in Vercel, leave **Root Directory** as the repo root, set the framework to **Next.js**, and add the `SKETCHFAB_API_TOKEN` environment variable. Or from the command line:
 
 ```bash
-cd web
 vercel env add SKETCHFAB_API_TOKEN production
 vercel deploy --prod
 ```
 
 The server pieces:
 
-- **`web/app/api/download/route.ts`** swaps a Sketchfab model id for a short-lived download link, so the token never reaches the browser.
-- **`/nih/` rewrite in `web/next.config.ts`** proxies NIH 3D, which sends no CORS headers.
+- **`app/api/download/route.ts`** swaps a Sketchfab model id for a short-lived download link, so the token never reaches the browser.
+- **`/nih/` rewrite in `next.config.ts`** proxies NIH 3D, which sends no CORS headers.
 - **`/public/` rewrite** keeps the existing `/public/models/...` paths in `catalogue.json` working, since Next serves `public/` at the site root.
 
 ## Controls
@@ -107,39 +105,44 @@ In the right-hand panel, choose **AI tutor**. It talks to [Ollama](https://ollam
 
 ## Part labels
 
-Model creators name their pieces things like `hartZBrush_defualt_group_Heart_Tex_0` or `Sphere.005`. AirLab matches those names, and the material and group names around them, against a science glossary (in English, Spanish, Turkish and Russian), so the label reads "Human heart" or "Mitochondrion" with a short explanation. A model that is one solid piece gets one label for the whole model. A piece that can't be identified is listed as "Unnamed piece" instead of being given a guess, and it gets no floating label. To add or fix a label, edit `tools/build-part-labels.mjs` and run `node tools/build-part-labels.mjs`.
+Model creators name their pieces things like `hartZBrush_defualt_group_Heart_Tex_0` or `Sphere.005`. AirLab matches those names, and the material and group names around them, against a science glossary (in English, Spanish, Turkish and Russian), so the label reads "Human heart" or "Mitochondrion" with a short explanation. A model that is one solid piece gets one label for the whole model. A piece that can't be identified is listed as "Unnamed piece" instead of being given a guess, and it gets no floating label. To add or fix a label, edit `scripts/build-part-labels.mjs` and run `npm run labels`.
 
 ## How the code is organised
 
 ```
 AIRLAB/
-├── web/                     the website (Vercel root directory)
-│   ├── index.html           page shell; loads Three.js and src/main.js
-│   ├── src/main.js          fits the 1280 x 720 stage to the window, runs the frame loop
-│   ├── src/models.js        the four built-in models, built in code
-│   ├── src/scene.js         rendering, cutaway, picking and projection
-│   ├── src/tracking.js      camera, MediaPipe, reach box, smoothing, pointer and dwell selection
-│   ├── src/app.js           workspace: buttons, part labels, notes, gesture handling
-│   ├── src/library.js       catalogue, online search, downloads, glTF import
-│   ├── src/libraryui.js     the library screen and its gestures
-│   ├── src/labels.js        science labels for downloaded models' parts
-│   ├── src/tutor.js         Ollama tutor tab
-│   ├── src/immersive.js     hand cursor, Sky / Passthrough, pose overlay, settings
-│   ├── src/landing.js, gallery.js, modern-ui.js, app-sky.js, clouds.js   landing page, gallery, sky
-│   ├── src/liquid.js, pour-stream.js, tube-shape.js                      test-tube liquid demo
-│   ├── api/download.js      Sketchfab download link (server)
-│   ├── vercel.json          NIH proxy and security headers
-│   ├── catalogue.json       the 119 starter library entries (source, author, licence)
-│   └── part_labels.json     label glossary, generated by tools/build-part-labels.mjs
-├── tools/build-part-labels.mjs
-└── THIRD_PARTY_MODELS.md    credits and licences for third-party models
+├── app/
+│   ├── layout.tsx               root layout, loads the stylesheets
+│   ├── page.tsx                 renders <AirLab />
+│   └── api/download/route.ts    Sketchfab download link (server, keeps the token private)
+├── components/AirLab.tsx        page shell; starts the lab once on the client
+├── lib/airlab/                  the lab itself (plain JS modules)
+│   ├── main.js                  fits the 1280 x 720 stage to the window, runs the frame loop
+│   ├── models.js                the four built-in models, built in code
+│   ├── scene.js                 rendering, cutaway, picking and projection
+│   ├── tracking.js              camera, MediaPipe, reach box, smoothing, pointer and dwell selection
+│   ├── app.js                   workspace: buttons, part labels, notes, gesture handling
+│   ├── library.js, libraryui.js catalogue, online search, downloads, glTF import, library screen
+│   ├── labels.js                science labels for downloaded models' parts
+│   ├── tutor.js, voice.js       Ollama tutor tab, voice
+│   ├── immersive.js             hand cursor, Sky / Passthrough, pose overlay, settings
+│   ├── landing.js, gallery.js, featured.js, modern-ui.js, app-sky.js, clouds.js, glass-motion.js
+│   └── liquid.js, pour-stream.js, tube-shape.js   test-tube liquid demo
+├── styles/                      global CSS
+├── public/
+│   ├── catalogue.json           the 119 starter library entries (source, author, licence)
+│   ├── part_labels.json         label glossary, generated by scripts/build-part-labels.mjs
+│   ├── icons/, models/
+├── scripts/build-part-labels.mjs   regenerates public/part_labels.json (npm run labels)
+├── next.config.ts               NIH proxy rewrite and security headers
+└── THIRD_PARTY_MODELS.md        credits and licences for third-party models
 ```
 
 ## Troubleshooting
 
 - **Camera doesn't start:** use `localhost` or `https://`, allow camera access, and close other apps using the camera.
 - **Hands not recognised well:** use even lighting, keep your whole hand in view, and don't overlap your hands.
-- **Cursor can't reach an edge, or moves too fast:** change the reach in **Settings**, or `REACH_X` / `REACH_Y` in `web/src/tracking.js`.
+- **Cursor can't reach an edge, or moves too fast:** change the reach in **Settings**, or `REACH_X` / `REACH_Y` in `lib/airlab/tracking.js`.
 - **Model too big:** bring two pinches together, or press **R** to reset the view.
 - **Sketchfab download fails:** check `SKETCHFAB_API_TOKEN` is set where the site runs.
 

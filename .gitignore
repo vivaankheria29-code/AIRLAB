@@ -1,7 +1,11 @@
 # Secrets
-.env
-.env.local
-web/.env.local
+.env*
+
+# Next.js / build
+.next/
+next-env.d.ts
+*.tsbuildinfo
+certificates/
 
 # Local tooling
 .vercel
