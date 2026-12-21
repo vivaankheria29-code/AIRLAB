@@ -2,7 +2,7 @@
 // Ported from airlab_app.py. Everything is laid out on a 1280 x 720 stage.
 import { W, H } from './scene.js';
 import { TutorPanel } from './tutor.js';
-import { OneEuro, GesturePointer, DwellSelection, SmoothZoom, stickyHit, smoothInk } from './tracking.js';
+import { OneEuro, GesturePointer, DwellSelection, SmoothZoom, stickyHit, smoothInk, steadyInk } from './tracking.js';
 
 const MINT = '#6D50FC', GOLD = '#00b8d4', TEXT = '#2f3350', MUTED = '#767c98', PANEL = 'rgba(255,255,255,0.92)', EDGE = '#d9dbf0', BG = '#ffffff';
 const NOTES_KEY = 'airlab-notes';
@@ -21,7 +21,8 @@ export class AirLab {
     // Ink waits for the pinch to be released once after a control fires, so the pinch or point that chose Write never inks.
     this.penReady = false;
     this.pointer = new GesturePointer(); this.selection = new DwellSelection(); this.zoomControl = new SmoothZoom();
-    this.filters = [new OneEuro(1.7, 0.018), new OneEuro(1.7, 0.018)];
+    // Only the pen cursor is filtered live; the ink itself is smoothed without lag (see pen()).
+    this.filters = [new OneEuro(1.5, 0.05), new OneEuro(1.5, 0.05)];
     this.message = 'Point at a part to inspect it.'; this.challenge = false; this.completed = false;
     this.mouseDown = false; this.mouseLast = null; this.mouseCapture = false;
     this.showLabels = true; this.handsOn = false; this.handsLoading = false; this.inputStatus = 'Mouse: drag to rotate, scroll to zoom';
@@ -84,7 +85,6 @@ export class AirLab {
       this.message = this.annotations.length ? 'Pinch and touch a stroke to erase it. With the mouse, drag over it.' : 'Nothing written on this model yet.';
     }
     else if (['explore', 'write', 'zoom'].includes(id)) {
-      if (id === 'write' && !s.selected) { this.message = 'Select a part before writing.'; return; }
       this.mode = id[0].toUpperCase() + id.slice(1);
       if (id === 'write') { s.explode = s.targetExplode; this.message = 'Pinch thumb and index to write; let go to lift the pen. With the mouse, drag to write.'; }
       else if (id === 'zoom') this.message = 'Keep other fingers curled. Spread thumb + index to zoom in; bring them together to zoom out.';
@@ -195,24 +195,33 @@ export class AirLab {
       if (pts.length > 1800) pts = Array.from({ length: 1800 }, (_, i) => pts[Math.round(i * (pts.length - 1) / 1799)]);
       this.addNote({ kind: 'ink', part: this.stroke.part, points: pts });
     }
-    this.stroke = null; this.strokeOwner = null; this.lastPen = null; this.filters.forEach(f => f.reset());
+    this.stroke = null; this.strokeOwner = null; this.lastPen = null;
   }
 
+  /** Pen cursor: the nib, lightly filtered so it sits still when the hand does. */
+  penCursor(hand, now) { return hand.nib.map((v, k) => clamp(this.filters[k].filter(v, now), 0, k ? H - 1 : W - 1)); }
+
   pen(point, owner, now) {
-    const s = this.scene; if (!s.selected) return;
+    const s = this.scene;
     // A long gap or a distant reappearance starts a new stroke rather than bridging empty space.
     if (this.stroke && (owner !== this.strokeOwner || now - this.strokeTime > 0.30 || dist(point, this.lastPen) > 105)) this.finishStroke();
     if (!this.stroke) {
       if (this.annotations.length >= 500) { this.message = 'Note limit reached. Undo a note first.'; return; }
       s.updateMatrices();
-      this.stroke = { part: s.selected, points: [], plane: s.partWorldZ(s.selected) + 0.3 }; this.strokeOwner = owner;
+      // Ink sticks to whatever part you start writing on; on empty space it goes to the selected
+      // part, or else the model's first part, so it still turns and moves with the model.
+      const part = s.pick(...point) || s.selected || s.model.parts.find(p => s.meshes.has(p.id))?.id;
+      if (!part) return;
+      this.stroke = { part, raw: [], points: [], plane: s.partWorldZ(part) + 0.3 }; this.strokeOwner = owner; this.lastPen = null;
     }
-    const p = point.map((v, k) => this.filters[k].filter(v, now));
-    const local = s.inkPoint(p[0], p[1], this.stroke.part, this.stroke.plane);
-    const last = this.stroke.points.at(-1);
-    if (local && (!last || Math.hypot(local[0] - last[0], local[1] - last[1], local[2] - last[2]) > 0.004)) this.stroke.points.push(local);
-    this.strokeTime = now; this.lastPen = point;
-    if (this.stroke.points.length >= 600) this.finishStroke();
+    // Keep raw samples (skipping ones that barely moved, so a still hand doesn't pile up jitter)
+    // and smooth the whole stroke both ways: clean lines with no lag behind the hand.
+    if (!this.lastPen || dist(point, this.lastPen) >= 1.5) {
+      const local = s.inkPoint(point[0], point[1], this.stroke.part, this.stroke.plane);
+      if (local) { this.stroke.raw.push(local); this.stroke.points = steadyInk(this.stroke.raw); this.lastPen = point; }
+    }
+    this.strokeTime = now;
+    if (this.stroke.raw.length >= 600) this.finishStroke();
   }
 
   // ---------- hands: one action per update, checked in priority order ----------
@@ -250,10 +259,15 @@ export class AirLab {
     if (this.mode === 'Write') {
       this.selection.miss(now); this.manip = null; this.inputStatus = 'Air pen active';
       if (this.stroke && !hands.some(h => h.key === this.strokeOwner)) { if (now - this.strokeTime <= 0.30) return; this.finishStroke(); }
-      // Pinch thumb and index together to put the pen down; let go to lift it.
+      // Pinch thumb and index together to put the pen down; let go to lift it. The cursor
+      // shows the nib (between the two fingertips), which is exactly where ink lands.
+      this.cursor = this.penCursor(hand, now);
       if (!hand.pinch) this.penReady = true;
-      if (hand.pinch && this.penReady && inWorkspace(...hand.tip)) this.pen(hand.tip, hand.key, now);
-      else { this.finishStroke(); this.inputStatus = this.penReady ? 'Pen up: pinch to write' : 'Let go, then pinch to write'; }
+      if (hand.pinch && this.penReady && inWorkspace(...hand.nib)) {
+        // While the fingers are already parting (release not yet confirmed), add no ink: no tails.
+        if (hand.pinchRaw) this.pen(hand.nib, hand.key, now);
+        this.inputStatus = 'Writing';
+      } else { this.finishStroke(); this.inputStatus = this.penReady ? 'Pen up: pinch to write' : 'Let go, then pinch to write'; }
       this.hover = null; this.hoverProgress = 0; return;
     }
     this.finishStroke();
@@ -416,7 +430,8 @@ export class AirLab {
 
   drawNotes(ctx) {
     const s = this.scene;
-    const notes = [...this.annotations, ...(this.stroke ? [{ ...this.stroke, kind: 'ink' }] : [])];
+    // The live stroke is drawn with the same curve smoothing it gets when saved, so it never jumps on release.
+    const notes = [...this.annotations, ...(this.stroke ? [{ ...this.stroke, kind: 'ink', points: smoothInk(this.stroke.points) }] : [])];
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     for (const note of notes) {
       if (!s.part(note.part) || !note.points.length) continue;

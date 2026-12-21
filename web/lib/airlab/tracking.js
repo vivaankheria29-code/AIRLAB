@@ -31,6 +31,20 @@ export class OneEuro {
   }
 }
 
+/**
+ * Centered Gaussian smoothing over a stroke's samples. Unlike a live filter it looks both
+ * ways, so it removes hand jitter without dragging the ink behind the hand. The window
+ * shrinks at the ends, so the first and last points stay exactly where they were.
+ */
+export function steadyInk(points, sigma = 1.25) {
+  const r = Math.ceil(sigma * 2.5), w = Array.from({ length: 2 * r + 1 }, (_, k) => Math.exp(-((k - r) ** 2) / (2 * sigma * sigma)));
+  return points.map((p, i) => {
+    const m = Math.min(r, i, points.length - 1 - i), out = p.map(() => 0); let total = 0;
+    for (let k = -m; k <= m; k++) { const q = points[i + k], wk = w[k + r]; total += wk; for (let j = 0; j < out.length; j++) out[j] += q[j] * wk; }
+    return out.map(v => v / total);
+  });
+}
+
 /** Smooth a stroke with bounded quadratic curves, keeping both ends. */
 export function smoothInk(points) {
   if (points.length < 3) return points.map(p => [...p]);
@@ -77,6 +91,9 @@ const smoothingCutoff = () => 6 * 0.75 ** (handSettings.smoothing - 1);
 
 const px = (lm, i) => [lm[i].x * W, lm[i].y * H];
 const d = (lm, i, j) => dist(px(lm, i), px(lm, j));
+// 3D distance (MediaPipe z is in the same scale as x). Turning the hand sideways shrinks 2D
+// lengths but not 3D ones, so the pinch ratio holds steady as the wrist rolls while writing.
+const d3 = (lm, i, j) => Math.hypot((lm[i].x - lm[j].x) * W, (lm[i].y - lm[j].y) * H, ((lm[i].z ?? 0) - (lm[j].z ?? 0)) * W);
 function fingerUp(lm, tip, pip, ratio = 1.1) {
   const w = px(lm, 0);
   return dist(px(lm, tip), w) > dist(px(lm, pip), w) * ratio;
@@ -138,9 +155,13 @@ export class Hands {
       const track = tracks[index]; track.seen = now; track.wrist = [raw[0].x, raw[0].y];
       const lm = track.smooth(raw, now, tools), label = track.id;
       const point = i => mapPoint ? mapPoint(lm[i]) : screenPoint(lm[i].x, lm[i].y);
-      const palm = Math.max(d(lm, 5, 17), d(lm, 0, 9), 20);
-      const ratio = d(lm, 4, 8) / palm;
-      track.pinchRaw = ratio < (track.pinchRaw ? 0.47 : 0.30);
+      const palm = Math.max(d3(lm, 5, 17), d3(lm, 0, 9), 20);
+      const ratio = d3(lm, 4, 8) / palm;
+      // The hand holding the pen lets go only on a clear release, and a dropped frame or two
+      // never splits a stroke.
+      const pen = label === penKey;
+      track.pinchRaw = ratio < (track.pinchRaw ? (pen ? 0.55 : 0.47) : 0.30);
+      track.pinch.off = pen ? 4 : 3;
       const pinch = track.pinch.update(track.pinchRaw);
       const [index_, middle, ringUp, pinky] = [[8, 6], [12, 10], [16, 14], [20, 18]].map(([t, p]) => fingerUp(lm, t, p));
       const top = result.gestures?.[index]?.[0];
@@ -148,8 +169,12 @@ export class Hands {
       const gesture = track.palm.update(open && !pinch) ? 'Open_Palm' : null;
       const pointing = track.pointing.update(isPointing(lm, label === penKey) && !pinch);
       const tip = point(8), thumb = point(4);
+      // The pen nib: midway between thumb and index tips, from the unsmoothed landmarks.
+      // Fingers close toward each other, so this point barely moves as the pinch starts or ends.
+      const rawPoint = i => mapPoint ? mapPoint(raw[i]) : screenPoint(raw[i].x, raw[i].y), rt = rawPoint(8), rb = rawPoint(4);
       return {
         key: label, tip, pinchPoint: [(tip[0] + thumb[0]) / 2, (tip[1] + thumb[1]) / 2], palm: point(9),
+        nib: [(rt[0] + rb[0]) / 2, (rt[1] + rb[1]) / 2], pinchRaw: track.pinchRaw,
         pinch, pointing, gesture, fingerSpan: ratio, zoomPose: !middle && !ringUp && !pinky, landmarks: lm,
       };
     });

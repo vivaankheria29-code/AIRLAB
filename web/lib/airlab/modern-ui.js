@@ -80,7 +80,7 @@ export class ModernUI {
       body.append(list,a.dom.inspector);a.updateInspector();
     }else if(this.tab==='notes'){
       body.append(element('p','Notes stay in this browser and follow the selected model part.','modern-description'));
-      const actions=element('div',null,'modern-action-row');for(const [id,label] of [['write','Write a note'],['label','Pin a label'],['undo','Undo note'],['save','Save notes'],['challenge','Try a challenge'],['auto_rotate','Auto rotate']])actions.append(this.button(label,()=>{a.activate(id);if((id==='write'&&a.scene.selected)||id==='challenge'||id==='auto_rotate')this.close();}));body.append(actions);
+      const actions=element('div',null,'modern-action-row');for(const [id,label] of [['write','Write a note'],['label','Pin a label'],['undo','Undo note'],['save','Save notes'],['challenge','Try a challenge'],['auto_rotate','Auto rotate']])actions.append(this.button(label,()=>{a.activate(id);if(id==='write'||id==='challenge'||id==='auto_rotate')this.close();}));body.append(actions);
     }else if(this.tab==='tutor'){
       a.tutorOpen=true;a.tutor.show(true);a.tutor.update();const actions=element('div',null,'modern-action-row');for(const [id,label] of [['explain','Explain'],['simple','Simpler'],['quiz','Quiz me'],['detect','Reconnect']])actions.append(this.button(label,()=>a.tutor.run(id)));actions.className='modern-action-row tutor-actions';body.append(actions,a.tutor.root);
     }

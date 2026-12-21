@@ -63,7 +63,7 @@ async function run(){
   addEventListener('pagehide',e=>{stopCamera();app.finishStroke();if(!e.persisted)appSky?.dispose();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){dispatchHands([],performance.now()/1000);spatial.receiveHands([],performance.now()/1000);}else{lastVideoTime=lastPoseVideoTime=-1;nextDetection=nextPose=0;}});
 
-  function toStageHands(hands){const r=stage.getBoundingClientRect(),point=p=>[(p[0]/W*innerWidth-r.left)/r.width*W,(p[1]/H*innerHeight-r.top)/r.height*H];return hands.map(hand=>({...hand,tip:point(hand.tip),pinchPoint:point(hand.pinchPoint),palm:point(hand.palm)}));}
+  function toStageHands(hands){const r=stage.getBoundingClientRect(),point=p=>[(p[0]/W*innerWidth-r.left)/r.width*W,(p[1]/H*innerHeight-r.top)/r.height*H];return hands.map(hand=>({...hand,tip:point(hand.tip),pinchPoint:point(hand.pinchPoint),nib:point(hand.nib),palm:point(hand.palm)}));}
   function dispatchHands(hands,now){
     spatial.receiveHands(hands,now);const consumed=spatial.routeHands(hands,now);
     if(app.ui.modal||!spatial.settings.hidden)return;
