@@ -1,6 +1,6 @@
 # Third-party 3D models
 
-These five public-download models are fetched into `model_cache/` when you load them (or run `--download-all`); the files are not stored in this repository. Their source licenses apply to the assets independently of the AirLab code. Credits are also displayed inside AirLab.
+These five public-download models are downloaded into your browser's cache when you open them; the files are not stored in this repository. Their source licenses apply to the assets independently of the AirLab code. Credits are also displayed inside AirLab.
 
 ## Fossil whale excavation site MPC 678
 
