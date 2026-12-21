@@ -6,6 +6,7 @@ import { OneEuro, GesturePointer, DwellSelection, SmoothZoom, stickyHit, smoothI
 
 const MINT = '#6D50FC', GOLD = '#00b8d4', TEXT = '#2f3350', MUTED = '#767c98', PANEL = 'rgba(255,255,255,0.92)', EDGE = '#d9dbf0', BG = '#ffffff';
 const NOTES_KEY = 'airlab-notes';
+const ERASER_RADIUS = 20; // stage pixels
 const inWorkspace = (x, y) => 252 < x && x < 997 && 145 < y && y < 595;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -17,6 +18,8 @@ export class AirLab {
     this.mode = 'Explore'; this.cursor = null; this.hover = null; this.hoverProgress = 0;
     this.prevPinches = new Set(); this.manip = null; this.manipTime = -100;
     this.stroke = null; this.strokeOwner = null; this.strokeTime = 0; this.lastPen = null;
+    // Ink waits for the pinch to be released once after a control fires, so the pinch or point that chose Write never inks.
+    this.penReady = false;
     this.pointer = new GesturePointer(); this.selection = new DwellSelection(); this.zoomControl = new SmoothZoom();
     this.filters = [new OneEuro(1.7, 0.018), new OneEuro(1.7, 0.018)];
     this.message = 'Point at a part to inspect it.'; this.challenge = false; this.completed = false;
@@ -70,16 +73,20 @@ export class AirLab {
   buttonAt(p) { return p ? this.buttons.find(b => b.box[0] <= p[0] && p[0] <= b.box[0] + b.box[2] && b.box[1] <= p[1] && p[1] <= b.box[1] + b.box[3])?.id ?? null : null; }
 
   activate(id) {
-    this.finishStroke(); this.manip = null; this.zoomControl.reset();
+    this.finishStroke(); this.manip = null; this.zoomControl.reset(); this.penReady = false;
     const s = this.scene;
     if (id.startsWith('model:')) {
       s.switch(+id.split(':')[1]); this.mode = 'Explore'; this.challenge = false; this.completed = false;
       this.message = 'New model ready. Point at a part.';
     } else if (id.startsWith('part:')) this.select(id.slice(5));
+    else if (id === 'erase') {
+      this.mode = 'Erase';
+      this.message = this.annotations.length ? 'Pinch and touch a stroke to erase it. With the mouse, drag over it.' : 'Nothing written on this model yet.';
+    }
     else if (['explore', 'write', 'zoom'].includes(id)) {
       if (id === 'write' && !s.selected) { this.message = 'Select a part before writing.'; return; }
       this.mode = id[0].toUpperCase() + id.slice(1);
-      if (id === 'write') { s.explode = s.targetExplode; this.message = 'Point to write. Curl your index or open your hand to lift the pen. With the mouse, drag to write.'; }
+      if (id === 'write') { s.explode = s.targetExplode; this.message = 'Pinch thumb and index to write; let go to lift the pen. With the mouse, drag to write.'; }
       else if (id === 'zoom') this.message = 'Keep other fingers curled. Spread thumb + index to zoom in; bring them together to zoom out.';
       else this.message = 'Pinch and move to rotate. With the mouse, drag.';
     } else if (id === 'labels') { this.showLabels = !this.showLabels; this.message = this.showLabels ? 'Part labels shown.' : 'Part labels hidden.'; }
@@ -97,7 +104,7 @@ export class AirLab {
       }
     }
     else if (id === 'explode') { s.targetExplode = s.targetExplode > 0.5 ? 0 : 1; if (s.targetExplode) s.open = true; }
-    else if (id === 'reset') { s.resetPose(); this.message = 'View reset. Your notes are kept.'; }
+    else if (id === 'reset') { s.resetPose(); this.clearNotes(); this.message = 'View reset and notes cleared. Undo note brings them back.'; }
     else if (id === 'undo') this.message = this.undoNote() ? 'Last note removed.' : 'No note to undo on this model.';
     else if (id === 'label') {
       if (!s.selected) this.message = 'Select a part first.';
@@ -144,6 +151,13 @@ export class AirLab {
     this.undo.push([this.scene.model.id, JSON.parse(JSON.stringify(this.annotations))]);
     this.undo = this.undo.slice(-30); this.annotations.push(note); this.saveNotes();
   }
+  /** Removes every note on the current model in one undoable step; returns false when there was nothing to clear. */
+  clearNotes() {
+    if (!this.annotations.length) return false;
+    this.undo.push([this.scene.model.id, this.annotations]);
+    this.undo = this.undo.slice(-30); this.notes[this.scene.model.id] = []; this.saveNotes();
+    return true;
+  }
   undoNote() {
     for (let i = this.undo.length - 1; i >= 0; i--) {
       const [key, notes] = this.undo[i];
@@ -152,7 +166,30 @@ export class AirLab {
     return false;
   }
 
+  /** Removes every note the eraser touches: a whole stroke, or a pinned label. One eraser drag is one undo step. */
+  eraseAt(point) {
+    const s = this.scene, r = ERASER_RADIUS, [ex, ey] = point;
+    const segNear = (a, b) => {
+      const dx = b.x - a.x, dy = b.y - a.y, len = dx * dx + dy * dy;
+      const t = len ? clamp(((ex - a.x) * dx + (ey - a.y) * dy) / len, 0, 1) : 0;
+      return Math.hypot(a.x + dx * t - ex, a.y + dy * t - ey) <= r;
+    };
+    const touched = note => {
+      const pts = s.part(note.part) && note.points.length ? s.project(note.points, note.part) : null;
+      // Notes that are not on screen cannot be under the eraser.
+      if (!pts || !pts.every(p => p.ok)) return false;
+      return pts.length === 1 ? segNear(pts[0], pts[0]) : pts.some((p, i) => i && segNear(pts[i - 1], p));
+    };
+    const out = this.annotations.filter(n => !touched(n)), changed = out.length !== this.annotations.length;
+    if (!changed) return false;
+    if (!this.erasing) { this.undo.push([s.model.id, this.annotations]); this.undo = this.undo.slice(-30); this.erasing = true; }
+    this.notes[s.model.id] = out;
+    return true;
+  }
+  endErase() { if (this.erasing) { this.erasing = false; this.saveNotes(); } }
+
   finishStroke() {
+    this.endErase();
     if (this.stroke && this.stroke.points.length >= 2) {
       let pts = smoothInk(this.stroke.points);
       if (pts.length > 1800) pts = Array.from({ length: 1800 }, (_, i) => pts[Math.round(i * (pts.length - 1) / 1799)]);
@@ -203,11 +240,20 @@ export class AirLab {
       if (fire) this.activate(button);
       return;
     }
+    if (this.mode === 'Erase') {
+      this.selection.miss(now); this.manip = null; this.hover = null; this.hoverProgress = 0;
+      if (!hand.pinch) this.penReady = true;
+      if (hand.pinch && this.penReady && inWorkspace(...this.cursor)) { this.eraseAt(this.cursor); this.inputStatus = 'Erasing'; }
+      else { this.endErase(); this.inputStatus = this.penReady ? 'Eraser up: pinch to erase' : 'Let go, then pinch to erase'; }
+      return;
+    }
     if (this.mode === 'Write') {
       this.selection.miss(now); this.manip = null; this.inputStatus = 'Air pen active';
       if (this.stroke && !hands.some(h => h.key === this.strokeOwner)) { if (now - this.strokeTime <= 0.30) return; this.finishStroke(); }
-      if (hand.pointing && inWorkspace(...hand.tip)) this.pen(hand.tip, hand.key, now);
-      else { this.finishStroke(); this.inputStatus = 'Pen lifted / move, then point to write'; }
+      // Pinch thumb and index together to put the pen down; let go to lift it.
+      if (!hand.pinch) this.penReady = true;
+      if (hand.pinch && this.penReady && inWorkspace(...hand.tip)) this.pen(hand.tip, hand.key, now);
+      else { this.finishStroke(); this.inputStatus = this.penReady ? 'Pen up: pinch to write' : 'Let go, then pinch to write'; }
       this.hover = null; this.hoverProgress = 0; return;
     }
     this.finishStroke();
@@ -264,11 +310,13 @@ export class AirLab {
       if (!inWorkspace(x, y)) return;
       this.mouseDown = true; this.mouseLast = [x, y];
       if (this.mode === 'Write') this.pen([x, y], 'mouse', now);
+      else if (this.mode === 'Erase') this.eraseAt([x, y]);
       else { const hit = s.pick(x, y); if (hit) this.select(hit); }
     } else if (type === 'move') {
       this.hover = this.handsOn ? this.hover : button;
       if (!this.mouseDown || this.mouseCapture) return;
       if (this.mode === 'Write') { if (inWorkspace(x, y)) this.pen([x, y], 'mouse', now); }
+      else if (this.mode === 'Erase') { if (inWorkspace(x, y)) this.eraseAt([x, y]); }
       else { s.yaw += (x - this.mouseLast[0]) * 0.008; s.pitch = clamp(s.pitch + (y - this.mouseLast[1]) * 0.007, -1.35, 1.35); }
       this.mouseLast = [x, y];
     } else if (type === 'up') { this.mouseDown = false; this.mouseCapture = false; this.finishStroke(); }
@@ -386,6 +434,11 @@ export class AirLab {
         ctx.fillStyle = PANEL; ctx.fillRect(tx - 5, ty - 20, w, 29); ctx.fillStyle = MINT; ctx.fillText(name, tx + 3, ty);
       }
     }
+    if (this.mode === 'Erase' && this.cursor && inWorkspace(...this.cursor)) {
+      const [x, y] = this.handsOn && this.cursorView ? this.cursorView : this.cursor;
+      ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(x, y, ERASER_RADIUS, 0, 7); ctx.fill(); ctx.stroke();
+    }
     if (s.selected) {
       const [p] = s.project([[0, 0, 0]], s.selected);
       if (p?.ok && inWorkspace(p.x, p.y)) { ctx.strokeStyle = MINT; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(p.x, p.y, 6, 0, 7); ctx.stroke(); }
@@ -457,11 +510,11 @@ export class AirLab {
   }
 
   drawLegend() {
-    const write = this.mode === 'Write', key = write ? 'write' : 'explore';
+    const erase = this.mode === 'Erase', write = erase || this.mode === 'Write', key = erase ? 'erase' : write ? 'write' : 'explore';
     if (this.legendKey === key) return;
     this.legendKey = key;
     const items = write
-      ? [['point', 28], ['Write', 56], ['palm', 145], ['Lift / move', 174], ['point', 310], ['Next word / same part', 338]]
+      ? [['pinch', 28], [erase ? 'Erase' : 'Write', 56], ['palm', 145], ['Let go / move', 174], ...(erase ? [] : [['pinch', 310], ['Next word / same part', 338]])]
       : [['pinch', 28], ['Rotate', 56], ['pinch', 145], ['pinch', 166], ['Zoom', 194], ['point', 278], ['Inspect / write', 306], ['palm', 477], ['palm', 500], ['Separate', 530], ['palm', 615], ['Swipe: back / forward', 643]];
     this.dom.legend.replaceChildren(...items.map(([v, x]) => {
       const icon = ['point', 'pinch', 'palm'].includes(v), node = icon ? new Image() : el('span', v);

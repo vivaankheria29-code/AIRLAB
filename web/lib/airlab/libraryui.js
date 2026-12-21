@@ -317,7 +317,7 @@ export class LibraryAirLab extends AirLab {
   update(hands, now) {
     this.handsActive = hands.length > 0;
     // Swipe one open hand left = back, right = forward. Off while writing, dragging or rotating.
-    const swipe = this.swipe.update(hands, now, this.mode !== 'Write' && !this.stroke && !this.libraryDrag);
+    const swipe = this.swipe.update(hands, now, this.mode !== 'Write' && this.mode !== 'Erase' && !this.stroke && !this.libraryDrag);
     if (swipe) { this.navigate(swipe === 'left' ? -1 : 1, now); this.cursor = null; return; }
     if (!this.libraryOpen) {
       super.update(hands, now);
