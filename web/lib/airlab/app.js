@@ -300,9 +300,9 @@ export class AirLab {
       const h = pinched[0], sig = `rotate:${h.key}`, p = h.pinchPoint;
       if (this.manip && this.manip.sig === sig && now - this.manipTime < 0.25) {
         const dx = p[0] - this.manip.point[0], dy = p[1] - this.manip.point[1];
-        if (Math.hypot(dx, dy) < 110) { s.yaw += dx * 0.008; s.pitch = s.freeRotation ? s.pitch + dy * 0.007 : clamp(s.pitch + dy * 0.007, -1.35, 1.35); }
+        if (Math.hypot(dx, dy) < 110) s.dragRotate(dx * 0.008, dy * 0.007);
       }
-      this.manip = { sig, point: [...p] }; this.manipTime = now; this.hover = null; this.inputStatus = 'Pinch and drag: rotate'; return;
+      s.touch(); this.manip = { sig, point: [...p] }; this.manipTime = now; this.hover = null; this.inputStatus = 'Pinch and drag: rotate'; return;
     }
     this.manip = null; this.inputStatus = 'Point and hold: inspect';
     if (hand.pointing && inWorkspace(...hand.tip)) {
@@ -325,16 +325,17 @@ export class AirLab {
       this.mouseDown = true; this.mouseLast = [x, y];
       if (this.mode === 'Write') this.pen([x, y], 'mouse', now);
       else if (this.mode === 'Erase') this.eraseAt([x, y]);
-      else { const hit = s.pick(x, y); if (hit) this.select(hit); }
+      else { s.held = true; s.touch(); const hit = s.pick(x, y); if (hit) this.select(hit); }
     } else if (type === 'move') {
       this.hover = this.handsOn ? this.hover : button;
       if (!this.mouseDown || this.mouseCapture) return;
       if (this.mode === 'Write') { if (inWorkspace(x, y)) this.pen([x, y], 'mouse', now); }
       else if (this.mode === 'Erase') { if (inWorkspace(x, y)) this.eraseAt([x, y]); }
-      else { s.yaw += (x - this.mouseLast[0]) * 0.008; s.pitch = clamp(s.pitch + (y - this.mouseLast[1]) * 0.007, -1.35, 1.35); }
+      else s.dragRotate((x - this.mouseLast[0]) * 0.008, (y - this.mouseLast[1]) * 0.007, false);
       this.mouseLast = [x, y];
-    } else if (type === 'up') { this.mouseDown = false; this.mouseCapture = false; this.finishStroke(); }
-    else if (type === 'wheel' && inWorkspace(x, y)) s.zoom = clamp(s.zoom * (wheel < 0 ? 1.1 : 1 / 1.1), 0.55, 2.2);
+    } else if (type === 'up') { this.mouseDown = false; this.mouseCapture = false; s.held = false; this.finishStroke(); }
+    // Trackpads send many small steps and wheels a few big ones; both glide (see Scene.tick).
+    else if (type === 'wheel' && inWorkspace(x, y)) s.nudgeZoom(Math.exp(-clamp(wheel, -120, 120) * 0.0018));
   }
 
   key(k) {

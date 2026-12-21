@@ -44,7 +44,7 @@ export class GalleryAirLab extends LibraryAirLab {
       const s=this.scene;s.switch(index);s.roll=0;s.updateMatrices();s.group.position.set(0,0,0);s.group.rotation.set(0,0,0);s.group.scale.setScalar(1);s.group.updateMatrixWorld(true);
       const box=new THREE.Box3().setFromObject(s.group),size=box.getSize(new THREE.Vector3());
       this.previewCenter=box.getCenter(new THREE.Vector3());this.previewScale=2.5/Math.max(size.x,size.y,size.z,.01);
-      s.pitch=s.model.view?.[0]??-.5;s.yaw=s.model.view?.[1]??-.35;s.zoom=s.model.zoom??1;s.selected=null;
+      s.pitch=s.model.view?.[0]??-.5;s.yaw=s.model.view?.[1]??-.35;s.zoom=s.model.zoom??1;s.snap();s.selected=null;
       this.previewReady=true;this.previewStart=performance.now()/1000;this.gallery.classList.remove('switching');this.setGalleryMessage('');
     }catch(error){if(token===this.previewToken){if(entry.id.startsWith('featured:')&&this.galleryEntries.length>1){
         this.galleryIndex=(this.galleryIndex+1)%this.galleryEntries.length;
@@ -112,9 +112,9 @@ export class GalleryAirLab extends LibraryAirLab {
   }
   mouse(type,x,y,wheel=0){
     if(!this.showcasing){this.buttons=this.ui.workspaceButtons();return super.mouse(type,x,y,wheel);}
-    if(type==='down'){this.mouseDown=true;this.mouseLast=[x,y];}
-    if(type==='move'&&this.mouseDown){this.scene.yaw+=(x-this.mouseLast[0])*.008;this.scene.pitch+=(y-this.mouseLast[1])*.007;this.mouseLast=[x,y];}
-    if(type==='up')this.mouseDown=false;if(type==='wheel')this.scene.zoom=clamp(this.scene.zoom*Math.exp(-wheel*.001),.55,2.2);this.lastInteraction=performance.now()/1000;
+    if(type==='down'){this.mouseDown=true;this.mouseLast=[x,y];this.scene.held=true;this.scene.touch();}
+    if(type==='move'&&this.mouseDown){this.scene.dragRotate((x-this.mouseLast[0])*.008,(y-this.mouseLast[1])*.007,true);this.mouseLast=[x,y];}
+    if(type==='up'){this.mouseDown=false;this.scene.held=false;}if(type==='wheel')this.scene.zoom=clamp(this.scene.zoom*Math.exp(-wheel*.001),.55,2.2);this.lastInteraction=performance.now()/1000;
   }
   galleryTouch(type,id,x,y){
     this.touchPoints??=new Map();const before=[...this.touchPoints.values()];

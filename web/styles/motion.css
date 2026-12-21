@@ -264,3 +264,8 @@ body:has(#spatial-keyboard:not([hidden])) #spatial-keyboard { max-height:43dvh; 
 @media(prefers-reduced-motion:reduce) {
   #tutor-mic[aria-pressed=true]::after, #tutor.speaking #tutor-speak .wave { animation:none; }
 }
+
+/* Grab feedback: the model glows softly while you hold it (class set in scene.js). */
+#gl { transition: filter .35s ease-out; }
+#gl.model-grabbed { filter: drop-shadow(0 0 3px rgba(190, 240, 255, .85)) drop-shadow(0 0 18px rgba(255, 255, 255, .45)); transition-duration: .12s; }
+@media (prefers-reduced-motion: reduce) { #gl, #gl.model-grabbed { transition: none; } }
