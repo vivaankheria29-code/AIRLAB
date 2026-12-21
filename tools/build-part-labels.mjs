@@ -8,8 +8,8 @@
 //   3. a label for the whole model, chosen from its title.
 // Pieces that cannot be identified are called "Unnamed piece" instead of being given a guess.
 //
-// Run:  node tools/build-part-labels.mjs   (writes web/part_labels.json)
-// Patterns are plain regular expression sources, read by web/src/labels.js. They are tested
+// Run:  node tools/build-part-labels.mjs   (writes web/public/part_labels.json)
+// Patterns are plain regular expression sources, read by web/lib/airlab/labels.js. They are tested
 // against names that are lower-cased, split at capitals and digits, and with every character
 // that is not a-z or 0-9 turned into a space.
 import { writeFileSync } from 'node:fs';
@@ -296,5 +296,5 @@ const data = {
   whole: rules(WHOLE),
   models: Object.fromEntries(Object.entries(MODELS).map(([k, v]) => [k, rules(v)])),
 };
-writeFileSync(new URL('../web/part_labels.json', import.meta.url), JSON.stringify(data, null, 1) + '\n');
+writeFileSync(new URL('../web/public/part_labels.json', import.meta.url), JSON.stringify(data, null, 1) + '\n');
 console.log('wrote', GLOSSARY.length, 'glossary terms,', WHOLE.length, 'model titles,', Object.keys(MODELS).length, 'model rule sets');

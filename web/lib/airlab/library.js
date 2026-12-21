@@ -181,7 +181,7 @@ export async function parse(bytes) {
   const magic = String.fromCharCode(...bytes.slice(0, 4));
   if (magic === 'glTF') return L.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
   if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) throw new Error('The provider returned no supported 3D scene.');
-  const { unzipSync } = await import('https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js');
+  const { unzipSync } = await import('fflate');
   let expanded = 0;
   const files = unzipSync(bytes, { filter: f => { expanded += f.originalSize; if (expanded > MAX_EXPANDED) throw new Error('The unpacked model is too large.'); return !f.name.endsWith('/'); } });
   const names = Object.keys(files);

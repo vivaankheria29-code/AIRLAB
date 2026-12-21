@@ -10,37 +10,29 @@ Hand tracking runs on your device with MediaPipe and no video is recorded or upl
 
 ## Tech stack
 
-- Plain HTML, CSS and JavaScript modules: no framework and no build step.
-- [Three.js](https://threejs.org) 0.160 for 3D, loaded from a CDN.
-- [MediaPipe](https://ai.google.dev/edge/mediapipe) hand and pose tracking, running in the browser.
-- One serverless function (`web/api/download.js`) and one proxy rewrite (`web/vercel.json`), hosted on [Vercel](https://vercel.com).
+- [Next.js](https://nextjs.org) 16 (App Router) with React 19. The page shell is a React component (`web/components/AirLab.tsx`); the lab itself is still the original JavaScript modules in `web/lib/airlab/`, started once on the client.
+- [Three.js](https://threejs.org) 0.160 for 3D, from npm.
+- [MediaPipe](https://ai.google.dev/edge/mediapipe) hand and pose tracking from npm, running in the browser. Its WASM files and models are still fetched from jsDelivr and Google Storage.
+- One route handler (`web/app/api/download/route.ts`) plus a proxy rewrite and security headers in `web/next.config.ts`, hosted on [Vercel](https://vercel.com).
 - Optional AI tutor through [Ollama](https://ollama.com) on the visitor's own computer.
 
 ## Run it locally
 
 Everything lives in `web/`. The camera needs `https://` or `localhost`.
 
-**Quickest (any static server):**
-
 ```bash
 cd web
-python3 -m http.server 8766
+npm install
+npm run dev
 ```
 
-Open http://localhost:8766. Built-in models, Smithsonian models, hand tracking, notes and the tutor all work. Sketchfab and NIH downloads don't, because they need the server pieces below.
-
-**Full (with the server pieces):**
-
-```bash
-cd web
-vercel dev --listen 127.0.0.1:8766
-```
+Open http://localhost:3000. To try hand tracking from a phone on your network, use `npm run dev:https`, which serves over a self-signed certificate.
 
 For Sketchfab downloads, put your token in `web/.env.local` as `SKETCHFAB_API_TOKEN=...` first (it is gitignored). Get a free token from your Sketchfab account settings.
 
 ## Deploy
 
-Import this repo in Vercel, set **Root Directory** to `web`, and add the `SKETCHFAB_API_TOKEN` environment variable. Or from the command line:
+Import this repo in Vercel, set **Root Directory** to `web` and the framework to **Next.js**, and add the `SKETCHFAB_API_TOKEN` environment variable. Or from the command line:
 
 ```bash
 cd web
@@ -48,10 +40,11 @@ vercel env add SKETCHFAB_API_TOKEN production
 vercel deploy --prod
 ```
 
-The two server pieces:
+The server pieces:
 
-- **`web/api/download.js`** swaps a Sketchfab model id for a short-lived download link, so the token never reaches the browser.
-- **`/nih/` rewrite in `web/vercel.json`** proxies NIH 3D, which sends no CORS headers.
+- **`web/app/api/download/route.ts`** swaps a Sketchfab model id for a short-lived download link, so the token never reaches the browser.
+- **`/nih/` rewrite in `web/next.config.ts`** proxies NIH 3D, which sends no CORS headers.
+- **`/public/` rewrite** keeps the existing `/public/models/...` paths in `catalogue.json` working, since Next serves `public/` at the site root.
 
 ## Controls
 

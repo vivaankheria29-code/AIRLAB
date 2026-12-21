@@ -223,19 +223,33 @@ export class SmoothZoom {
 
 // ---- camera + MediaPipe ----
 
+// MediaPipe's WASM prints TensorFlow Lite's "INFO: Created TensorFlow Lite XNNPACK delegate"
+// through console.error on the first frame. It is not an error, but Next's dev overlay shows
+// every console.error as one, so drop just that line.
+if (typeof window !== 'undefined' && !console.error.__airlabFiltered) {
+  const original = console.error;
+  const filtered = (...args) => {
+    if (typeof args[0] === 'string' && args[0].startsWith('INFO: Created TensorFlow Lite')) return;
+    original.apply(console, args);
+  };
+  filtered.__airlabFiltered = true;
+  console.error = filtered;
+}
+
+// JS comes from npm; the WASM files are fetched from the same pinned version on jsDelivr.
 const TASKS = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task';
 
 let visionFiles;
 export async function visionTasks() {
-  const vision = await import(`${TASKS}/vision_bundle.mjs`);
+  const vision = await import('@mediapipe/tasks-vision');
   visionFiles ??= vision.FilesetResolver.forVisionTasks(`${TASKS}/wasm`).catch(error => { visionFiles = null; throw error; });
   return { vision, files: await visionFiles };
 }
 
 /** One shared camera stream. Cleanup also covers failed model downloads. */
 export async function startHands(video) {
-  if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera access needs HTTPS. Open the ChatGPT Site, or use localhost on this computer.');
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera access needs HTTPS. Open the deployed site, or use localhost on this computer.');
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: 'user' }, audio: false });
