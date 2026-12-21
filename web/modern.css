@@ -68,3 +68,26 @@
   .modern-tabs button { padding:8px 10px; font-size:14px; }
 }
 @media(prefers-reduced-motion:reduce) { .modern-overlay { backdrop-filter:none; } }
+
+/* AI tutor: a side drawer, not a modal. The model stays visible and keeps taking input. */
+.modern-overlay[data-kind=tutor] { background:none; backdrop-filter:none; -webkit-backdrop-filter:none; pointer-events:none; justify-content:flex-end; align-items:stretch; padding:96px 24px 24px; }
+.modern-overlay[data-kind=tutor] .modern-dialog { pointer-events:auto; width:min(400px,100%); min-height:0; max-height:none; height:100%; padding:22px; display:flex; flex-direction:column; }
+.modern-overlay[data-kind=tutor] .modern-tabs { display:none; }
+.modern-overlay[data-kind=tutor] header { margin-bottom:12px; }
+.modern-overlay[data-kind=tutor] .modern-content { flex:1; min-height:0; display:flex; flex-direction:column; gap:10px; }
+.modern-overlay[data-kind=tutor] .tutor-actions { margin:0; gap:8px; }
+.modern-overlay[data-kind=tutor] .tutor-actions button { min-height:38px; padding:6px 13px; font-size:14px; }
+.modern-overlay[data-kind=tutor] .modern-dialog #tutor,.modern-overlay[data-kind=tutor] .modern-dialog #tutor :is(.tutor-model,#tutor-about,#tutor-log,#tutor-form) { position:static; width:100%; height:auto; margin:0; min-width:0; }
+.modern-overlay[data-kind=tutor] .modern-dialog #tutor:not([hidden]) { display:grid; gap:12px; flex:1; min-height:0; grid-template-rows:auto auto minmax(0,1fr) auto; }
+.modern-overlay[data-kind=tutor] .modern-dialog #tutor #tutor-log { height:auto; max-height:none; min-height:0; overflow:auto; }
+.modern-overlay[data-kind=tutor] .modern-dialog-status { display:none; }
+.modern-overlay[data-kind=tutor] .modern-dialog #tutor-select { height:auto; min-height:44px; }
+.modern-workbench button.modern-tutor-launch { background:linear-gradient(135deg,#3fb6ff,#1c74c9); border-color:#ffffffa0; box-shadow:0 4px 18px #1c86d966; }
+.modern-workbench button.modern-tutor-launch[aria-pressed=true] { background:#fff; color:#123e60; }
+/* Shift the stage's own HUD out from under the drawer. */
+body:has(.modern-overlay[data-kind=tutor]:not([hidden])) .modern-workbench .modern-dock { left:calc(50% - 212px); }
+body:has(.modern-overlay[data-kind=tutor]:not([hidden])) .modern-workbench .modern-workspace-status { right:auto; transform:translateX(-50%); width:500px; left:calc(50% - 212px); }
+@media(max-width:650px) {
+  .modern-overlay[data-kind=tutor] { padding:45dvh 8px 8px; }
+  .modern-overlay[data-kind=tutor] .modern-dialog { width:100%; padding:16px; }
+}

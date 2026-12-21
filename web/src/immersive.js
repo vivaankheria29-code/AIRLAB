@@ -45,14 +45,14 @@ export class SpatialInterface {
   clear(){this.hands=[];this.lastHandTime=-Infinity;this.handFrames.clear();this.poseFrames=[];this.selection.reset();this.previousPinches.clear();this.blockedPoint=null;this.locked=false;this.options?.remove();this.options=null;this.keyboard.hidden=true;this.setHover(null);this.app.cursor=null;this.setMode('sky');}
   targetAt(point){
     const x=point[0]/1280*innerWidth,y=point[1]/720*innerHeight;if(x<0||y<0||x>innerWidth||y>innerHeight)return null;
-    const allowed=el=>{if(this.toolbar.contains(el))return true;if(this.options)return this.options.contains(el);if(!this.settings.hidden)return this.settings.contains(el)||this.keyboard.contains(el)||this.toolbar.contains(el);if(this.app.ui.opened)return this.app.ui.root.contains(el)||this.keyboard.contains(el)||this.toolbar.contains(el);return true;};
+    const allowed=el=>{if(this.toolbar.contains(el))return true;if(this.options)return this.options.contains(el);if(!this.settings.hidden)return this.settings.contains(el)||this.keyboard.contains(el)||this.toolbar.contains(el);if(this.app.ui.modal)return this.app.ui.root.contains(el)||this.keyboard.contains(el)||this.toolbar.contains(el);return true;};
     return document.elementsFromPoint(x,y).map(el=>el.closest('button,a[href],select,input[type=search],input[type=text],input:not([type])')).find(el=>el&&!el.disabled&&el.getClientRects().length&&allowed(el))||null;
   }
   targetId(target){const scope=this.options?.contains(target)?'options':this.settings.contains(target)?'settings':this.keyboard.contains(target)?'keyboard':this.app.ui.root.contains(target)?'tools-'+this.app.ui.kind+'-'+this.app.ui.tab:'app';const d=target.dataset,key=d.gallery||d.action||d.setting||(d.rate?d.rate+':'+d.step:null)||(d.hand?d.hand+':'+d.step:null)||d.quality||target.id||target.getAttribute('aria-label')||target.textContent.trim();return scope+':'+key;}
   routeHands(hands,now){
     if(!hands.length){this.selection.miss(now);this.previousPinches.clear();this.locked=false;this.blockedPoint=null;this.setHover(null);return false;}
     const hand=hands.find(h=>h.key===this.pointer.owner)||hands[0];this.cursor=this.pointer.update(hand,now);const pinches=new Set(hands.filter(h=>h.pinch).map(h=>h.key)),rising=hand.pinch&&!this.previousPinches.has(hand.key);this.previousPinches=pinches;
-    const target=this.targetAt(this.cursor),modalOpen=!this.settings.hidden||this.app.ui.opened||!!this.options||!this.keyboard.hidden;
+    const target=this.targetAt(this.cursor),modalOpen=!this.settings.hidden||this.app.ui.modal||!!this.options||!this.keyboard.hidden;
     if(!pinches.size)this.locked=false;else if(pinches.size>=2||!target)this.locked=true;
     if(this.locked){this.selection.miss(now);this.setHover(null);return modalOpen;}
     if(this.blockedPoint){if(Math.hypot(this.cursor[0]-this.blockedPoint[0],this.cursor[1]-this.blockedPoint[1])>26||(!hand.pointing&&!hand.pinch))this.blockedPoint=null;else{this.selection.miss(now);this.setHover(target);return true;}}

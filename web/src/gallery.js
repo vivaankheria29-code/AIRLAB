@@ -73,10 +73,10 @@ export class GalleryAirLab extends LibraryAirLab {
     if(action==='tools'){this.previewToken++;this.catalogueOpen=true;this.scene.group.visible=true;this.renderLibrary();return;}
     if(action==='explore'&&this.previewReady&&!this.exploreAt){this.exploreAt=performance.now()/1000;this.gallery.classList.add('exploring');}
   }
-  activate(id){if(id.startsWith('modern:')){const action=id.slice(7);if(action==='camera'){dispatchEvent(new Event('airlab-settings'));}else this.ui.open('workspace',action==='tools'?'notes':action);return;}if(id.startsWith('gallery:'))return this.galleryAction(id.slice(8));super.activate(id);}
+  activate(id){if(id.startsWith('modern:')){const action=id.slice(7);if(action==='camera'){dispatchEvent(new Event('airlab-settings'));}else {if(action==='tutor'){if(this.ui.opened&&this.ui.kind==='tutor')this.ui.close();else this.ui.open('tutor');}else this.ui.open('workspace',action==='tools'?'notes':action);}return;}if(id.startsWith('gallery:'))return this.galleryAction(id.slice(8));super.activate(id);}
   galleryButtons(){const stage=this.gallery.parentElement.getBoundingClientRect(),scale=stage.width/1280;return [...this.gallery.querySelectorAll('[data-gallery]')].filter(e=>!e.disabled).map(el=>{const r=el.getBoundingClientRect();return {id:'gallery:'+el.dataset.gallery,box:[(r.left-stage.left)/scale,(r.top-stage.top)/scale*720/this.gallery.parentElement.clientHeight,r.width/scale,r.height/scale*720/this.gallery.parentElement.clientHeight],el};});}
   update(hands,now){
-    if(this.ui?.opened)return this.ui.updateHands(hands,now);
+    if(this.ui?.modal)return this.ui.updateHands(hands,now);
     if(!this.showcasing){
       this.buttons=this.gestureDOMHandled?[]:this.ui.workspaceButtons();
       this.scene.freeRotation=true;
@@ -120,7 +120,13 @@ export class GalleryAirLab extends LibraryAirLab {
   frame(dt,now,overlay,cursorCtx){
     this.ui?.frame();
     if(this.ui?.opened&&this.libraryOpen){this.drawCursor(cursorCtx);return;}
-    if(!this.showcasing){this.buttons=this.ui.workspaceButtons();return super.frame(dt,now,overlay,cursorCtx);}
+    if(!this.showcasing){this.buttons=this.ui.workspaceButtons();
+      // Slide the model left so the tutor drawer never covers it.
+      const drawer=this.ui.opened&&this.ui.kind==='tutor'?this.ui.root.querySelector('.modern-dialog').getBoundingClientRect():null,stage=this.gallery.parentElement.getBoundingClientRect();
+      const target=drawer&&drawer.top<stage.top+stage.height*.4?(stage.right-drawer.left)/2*1280/stage.width:0;
+      this.tutorShift=(this.tutorShift||0)+(target-(this.tutorShift||0))*Math.min(1,dt*8);if(Math.abs(target-this.tutorShift)<.5)this.tutorShift=target;
+      this.scene.camera.setViewOffset(1280,720,30+this.tutorShift,-8,1280,720);
+      return super.frame(dt,now,overlay,cursorCtx);}
     overlay.clearRect(0,0,1280,720);const s=this.scene;s.group.visible=this.previewReady;
     if(this.previewReady){
       const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,idle=!this.mouseDown&&!this.galleryInteracting&&now-(this.lastInteraction||0)>.3;
