@@ -12,14 +12,14 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export class GalleryAirLab extends LibraryAirLab {
   constructor(scene,dom,catalogue){
     super(scene,dom,catalogue);
-    this.galleryReady=true;this.subject='Biology';this.catalogueOpen=false;this.previewToken=0;this.galleryOffset=new THREE.Vector3();
+    this.galleryReady=true;this.subject='Anatomy';this.catalogueOpen=false;this.previewToken=0;this.galleryOffset=new THREE.Vector3();
     this.gallery=document.createElement('section');this.gallery.id='gallery';this.gallery.setAttribute('aria-label','Science model gallery');
     this.gallery.innerHTML=`<div class="gallery-heading"><h1>AIRLAB</h1><p>SCIENCE MODEL LIBRARY</p></div><nav class="gallery-subjects" aria-label="Science subjects">${SUBJECTS.map(s=>`<button data-gallery="subject:${s}">${s}</button>`).join('')}</nav><div class="gallery-caption"><p class="gallery-index"></p><h2 class="gallery-title"></h2></div><button class="gallery-prev" data-gallery="previous" aria-label="Previous model">‹</button><button class="gallery-next" data-gallery="next" aria-label="Next model">›</button><button class="gallery-explore" data-gallery="explore">▶ &nbsp; EXPLORE MODEL</button><div class="gallery-utilities"><button data-gallery="tools">Library tools</button></div><p class="gallery-message" role="status" aria-live="polite"></p>`;
     dom.library.parentElement.append(this.gallery);
     this.closeTools=document.createElement('button');this.closeTools.id='gallery-close-tools';this.closeTools.textContent='Back to gallery';dom.library.append(this.closeTools);
     this.closeTools.onclick=()=>{this.catalogueOpen=false;this.renderLibrary();this.selectPreview(this.galleryEntry);};
     this.gallery.addEventListener('click',e=>{const b=e.target.closest('[data-gallery]');if(b)this.galleryAction(b.dataset.gallery);});
-    this.ui=new ModernUI(this);this.renderLibrary();this.chooseSubject('Biology');
+    this.ui=new ModernUI(this);this.renderLibrary();this.chooseSubject('Anatomy');
   }
   get showcasing(){return this.galleryReady&&this.libraryOpen&&!this.catalogueOpen;}
   chooseSubject(subject){this.subject=subject;this.refreshGallery(null);}

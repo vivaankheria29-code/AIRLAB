@@ -16,7 +16,7 @@ export class AirLab {
     this.scene = scene; this.dom = dom;
     this.mode = 'Explore'; this.cursor = null; this.hover = null; this.hoverProgress = 0;
     this.prevPinches = new Set(); this.manip = null; this.manipTime = -100;
-    this.stroke = null; this.strokeOwner = null; this.strokeTime = 0; this.lastPen = null;
+    this.stroke = null; this.strokeOwner = null; this.strokeTime = 0; this.lastPen = null; this.erasing = false;
     this.pointer = new GesturePointer(); this.selection = new DwellSelection(); this.zoomControl = new SmoothZoom();
     this.filters = [new OneEuro(1.7, 0.018), new OneEuro(1.7, 0.018)];
     this.message = 'Point at a part to inspect it.'; this.challenge = false; this.completed = false;
@@ -76,7 +76,12 @@ export class AirLab {
       s.switch(+id.split(':')[1]); this.mode = 'Explore'; this.challenge = false; this.completed = false;
       this.message = 'New model ready. Point at a part.';
     } else if (id.startsWith('part:')) this.select(id.slice(5));
-    else if (['explore', 'write', 'zoom'].includes(id)) {
+    else if (id === 'erase') {
+      if (this.mode !== 'Write') { this.message = 'Choose Write first, then Erase.'; return; }
+      this.erasing = !this.erasing;
+      this.message = this.erasing ? 'Eraser on. Point at or drag over writing to erase it.' : 'Eraser off. Point to write.';
+    } else if (['explore', 'write', 'zoom'].includes(id)) {
+      this.erasing = false;
       if (id === 'write' && !s.selected) { this.message = 'Select a part before writing.'; return; }
       this.mode = id[0].toUpperCase() + id.slice(1);
       if (id === 'write') { s.explode = s.targetExplode; this.message = 'Point to write. Curl your index or open your hand to lift the pen. With the mouse, drag to write.'; }
@@ -97,7 +102,7 @@ export class AirLab {
       }
     }
     else if (id === 'explode') { s.targetExplode = s.targetExplode > 0.5 ? 0 : 1; if (s.targetExplode) s.open = true; }
-    else if (id === 'reset') { s.resetPose(); this.message = 'View reset. Your notes are kept.'; }
+    else if (id === 'reset') { s.resetPose(); this.erasing = false; this.message = this.clearInk() ? 'View reset. All writing cleared.' : 'View reset.'; }
     else if (id === 'undo') this.message = this.undoNote() ? 'Last note removed.' : 'No note to undo on this model.';
     else if (id === 'label') {
       if (!s.selected) this.message = 'Select a part first.';
@@ -152,6 +157,33 @@ export class AirLab {
     return false;
   }
 
+  // Remove every handwritten stroke on the current model (pinned labels stay). Undo restores them.
+  clearInk() {
+    const notes = this.annotations;
+    if (!notes.some(n => n.kind === 'ink')) return false;
+    this.undo.push([this.scene.model.id, JSON.parse(JSON.stringify(notes))]); this.undo = this.undo.slice(-30);
+    this.notes[this.scene.model.id] = notes.filter(n => n.kind !== 'ink'); this.saveNotes();
+    return true;
+  }
+
+  // Eraser: delete any stroke that passes within a few pixels of the pen point.
+  eraseAt(point) {
+    const s = this.scene, R = 18, notes = this.annotations;
+    const hit = notes.findIndex(n => {
+      if (n.kind !== 'ink' || !s.part(n.part)) return false;
+      const pts = s.project(n.points, n.part).filter(p => p.ok);
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i], b = pts[i + 1] || a, dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
+        const t = l2 ? clamp(((point[0] - a.x) * dx + (point[1] - a.y) * dy) / l2, 0, 1) : 0;
+        if (Math.hypot(point[0] - (a.x + t * dx), point[1] - (a.y + t * dy)) <= R) return true;
+      }
+      return false;
+    });
+    if (hit < 0) return;
+    this.undo.push([s.model.id, JSON.parse(JSON.stringify(notes))]); this.undo = this.undo.slice(-30);
+    notes.splice(hit, 1); this.saveNotes();
+  }
+
   finishStroke() {
     if (this.stroke && this.stroke.points.length >= 2) {
       let pts = smoothInk(this.stroke.points);
@@ -163,6 +195,7 @@ export class AirLab {
 
   pen(point, owner, now) {
     const s = this.scene; if (!s.selected) return;
+    if (this.erasing) { this.eraseAt(point); this.lastPen = point; this.strokeTime = now; return; }
     // A long gap or a distant reappearance starts a new stroke rather than bridging empty space.
     if (this.stroke && (owner !== this.strokeOwner || now - this.strokeTime > 0.30 || dist(point, this.lastPen) > 105)) this.finishStroke();
     if (!this.stroke) {
@@ -276,7 +309,7 @@ export class AirLab {
   }
 
   key(k) {
-    const map = { w: 'write', e: 'explore', x: 'cut', o: 'explode', l: 'label', z: 'undo', r: 'reset', s: 'save', n: 'labels', h: 'hands' };
+    const map = { w: 'write', e: 'explore', x: 'cut', o: 'explode', l: 'label', z: 'undo', r: 'reset', s: 'save', n: 'labels', h: 'hands', d: 'erase' };
     if (map[k]) this.activate(map[k]);
     else if (k >= '1' && k <= '4') this.activate('model:' + (+k - 1));
   }
@@ -420,7 +453,7 @@ export class AirLab {
     for (const b of this.buttons) {
       const active = b.id === `model:${s.index}` || b.id === `part:${s.selected}` || b.id === this.mode.toLowerCase()
         || (b.id === 'cut' && s.open) || (b.id === 'explode' && s.targetExplode > 0.5) || (b.id === 'labels' && this.showLabels)
-        || (b.id === 'tab:tutor' && this.tutorOpen) || (b.id === 'tab:inspector' && !this.tutorOpen);
+        || (b.id === 'erase' && this.erasing) || (b.id === 'tab:tutor' && this.tutorOpen) || (b.id === 'tab:inspector' && !this.tutorOpen);
       b.el.classList.toggle('active', active); b.el.classList.toggle('hover', b.id === this.hover);
       b.bar.style.width = b.id === this.hover && this.handsOn ? `${this.hoverProgress * 100}%` : '0';
       if (b.id === 'cut' || b.id === 'explode') {

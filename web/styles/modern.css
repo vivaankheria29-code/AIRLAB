@@ -91,3 +91,5 @@ body:has(.modern-overlay[data-kind=tutor]:not([hidden])) .modern-workbench .mode
   .modern-overlay[data-kind=tutor] { padding:45dvh 8px 8px; }
   .modern-overlay[data-kind=tutor] .modern-dialog { width:100%; padding:16px; }
 }
+
+.modern-workbench button[hidden] { display:none; }
