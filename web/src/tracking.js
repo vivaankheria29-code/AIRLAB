@@ -104,11 +104,13 @@ class Track {
     // A pinch must hold 2 frames to start and 3 to end, so a drag never drops mid-way.
     this.pinch = new Steady(2, 3); this.pointing = new Steady(2, 2); this.palm = new Steady(3, 3);
   }
-  smooth(lm, now) {
+  smooth(lm, now, tools=false) {
     const cutoff = smoothingCutoff();
     return lm.map((p, i) => {
       const fx = this.filters[2 * i], fy = this.filters[2 * i + 1];
-      fx.minCutoff = fy.minCutoff = cutoff; fx.beta = fy.beta = 0.02;
+      const pointer=tools&&i===8;
+      fx.minCutoff = fy.minCutoff = pointer ? cutoff*1.55 : cutoff;
+      fx.beta = fy.beta = pointer ? .035 : .02;
       return { x: fx.filter(p.x * W, now) / W, y: fy.filter(p.y * H, now) / H, z: p.z };
     });
   }
@@ -129,12 +131,12 @@ export class Hands {
   }
 
   /** MediaPipe result -> hand records in screen pixels. `mirror` flips x like a mirror. */
-  read(result, penKey = null, mirror = true, now = performance.now() / 1000, mapPoint = null) {
+  read(result, penKey = null, mirror = true, now = performance.now() / 1000, mapPoint = null, tools = false) {
     const raws = (result.landmarks || []).map(raw => raw.map(p => ({ x: mirror ? 1 - p.x : p.x, y: p.y, z: p.z })));
     const tracks = this.match(raws.map(lm => [lm[0].x, lm[0].y]), now);
     const hands = raws.map((raw, index) => {
       const track = tracks[index]; track.seen = now; track.wrist = [raw[0].x, raw[0].y];
-      const lm = track.smooth(raw, now), label = track.id;
+      const lm = track.smooth(raw, now, tools), label = track.id;
       const point = i => mapPoint ? mapPoint(lm[i]) : screenPoint(lm[i].x, lm[i].y);
       const palm = Math.max(d(lm, 5, 17), d(lm, 0, 9), 20);
       const ratio = d(lm, 4, 8) / palm;
@@ -160,14 +162,14 @@ export class Hands {
 
 export class GesturePointer {
   constructor() { this.owner = null; this.lastSeen = -100; this.point = null; this.pinched = false; this.holdUntil = -1; }
-  update(hand, now) {
+  update(hand, now, holdSeconds=.15) {
     // Clamp to the screen: overshooting the edge still lands on edge buttons.
     const raw = [clamp(hand.tip[0], 0, W - 1), clamp(hand.tip[1], 0, H - 1)];
     const same = hand.key === this.owner && now - this.lastSeen < 0.25;
     // Closing a pinch pulls the fingertip; hold the cursor still for a moment so the click lands where you aimed.
-    if (hand.pinch && !this.pinched && same && this.point && dist(raw, this.point) < 80) this.holdUntil = now + 0.15;
+    if (hand.pinch && !this.pinched && same && this.point && dist(raw, this.point) < 80) this.holdUntil = now + holdSeconds;
     this.pinched = hand.pinch; this.owner = hand.key; this.lastSeen = now;
-    if (now < this.holdUntil && this.point) return [...this.point];
+    if (same && hand.pinch && now < this.holdUntil && this.point) return [...this.point];
     this.point = raw;
     return [...this.point];
   }

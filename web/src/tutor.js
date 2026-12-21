@@ -126,7 +126,7 @@ export class TutorPanel {
   /** Stage buttons for this tab: holdable with a hand, like every other AirLab button. */
   buttons() {
     const y = 365, w = 71;
-    if (this.state !== 'ready') return [{ id: 'tutor:detect', box: [1021, y, 225, 27], label: this.state === 'checking' ? 'Looking for Ollama...' : 'Check for Ollama', cls: 'tab' }];
+    if (this.state !== 'ready') return [{ id: 'tutor:detect', box: [1021, y, 225, 27], label: this.state === 'checking' ? 'Looking for Ollama...' : 'Connect to Ollama', cls: 'tab' }];
     return Object.entries(ACTIONS).map(([id, a], i) => ({ id: 'tutor:' + id, box: [1021 + i * (w + 6), y, w, 27], label: a.label, cls: 'tab' }));
   }
 
@@ -168,9 +168,9 @@ export class TutorPanel {
       offline: ['The AI tutor runs on your own computer with Ollama, so nothing is sent online.',
         '1. Install Ollama from ollama.com and open it.',
         '2. Get a small model: in a terminal run  ollama pull llama3.2',
-        local ? '3. Press Check for Ollama.' : `3. Allow this site (see below), then press Check for Ollama.`],
+        local ? '3. Press Connect to Ollama.' : `3. Allow this site (see below), then press Connect to Ollama.`],
       blocked: ['Ollama is running, but it is blocking this website.', `Allow ${origin}, then fully quit Ollama (tray icon > Quit) and open it again:`],
-      'no-models': ['Ollama is running but has no models yet.', 'In a terminal run  ollama pull llama3.2  then press Check for Ollama.'],
+      'no-models': ['Ollama is running but has no models yet.', 'In a terminal run  ollama pull llama3.2  then press Connect to Ollama.'],
     }[state];
     for (const s of steps) this.note(s, 'setup');
     if (state === 'blocked' || (state === 'offline' && !local)) {

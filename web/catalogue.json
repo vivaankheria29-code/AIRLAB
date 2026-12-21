@@ -2,54 +2,32 @@
   "version": 1,
   "items": [
     {
-      "id": "builtin:plant",
-      "name": "Plant cell - AirLab cutaway",
-      "provider": "AirLab",
-      "author": "AirLab",
-      "license": "Included teaching model",
-      "source": "",
-      "download": "builtin",
-      "model": "plant",
+      "id": "featured:cortex",
+      "name": "Cerebral cortex",
+      "download": "direct",
+      "download_url": "/public/models/cortex.bin",
       "groups": [
-        [
-          "plants",
-          "plant_cells"
-        ]
-      ],
-      "description": "Part-aware teaching model with internal structures, cutaway, separation and notes.",
-      "thumbnail": ""
-    },
-    {
-      "id": "builtin:animal",
-      "name": "Animal cell - AirLab cutaway",
-      "provider": "AirLab",
-      "author": "AirLab",
-      "license": "Included teaching model",
-      "source": "",
-      "download": "builtin",
-      "model": "animal",
-      "groups": [
-        [
-          "animals",
-          "animal_cells"
-        ],
         [
           "human",
-          "cells"
+          "brain"
         ]
       ],
-      "description": "Part-aware teaching model with internal structures, cutaway, separation and notes.",
-      "thumbnail": ""
+      "provider": "Brain for Blender",
+      "author": "Anderson Winkler",
+      "license": "CC BY-SA 3.0 • https://creativecommons.org/licenses/by-sa/3.0/",
+      "source": "https://brainder.org/research/brain-for-blender/",
+      "description": "MRI-derived pial surfaces. AIRLAB simplified and compressed the mesh, added color and separated the hemispheres. The adapted mesh remains under CC BY-SA 3.0."
     },
     {
-      "id": "builtin:heart",
-      "name": "Heart - AirLab cutaway",
-      "provider": "AirLab",
-      "author": "AirLab",
-      "license": "Included teaching model",
-      "source": "",
-      "download": "builtin",
-      "model": "heart",
+      "id": "nih:heart",
+      "name": "Human heart",
+      "provider": "NIH 3D",
+      "author": "Biology Notes Online",
+      "license": "Public Domain",
+      "license_url": "https://3d.nih.gov/entries/3DPX-022787",
+      "source": "https://3d.nih.gov/entries/3DPX-022787",
+      "download": "direct",
+      "download_url": "/public/models/heart.glb",
       "groups": [
         [
           "human",
@@ -60,18 +38,48 @@
           "organs"
         ]
       ],
-      "description": "Part-aware teaching model with internal structures, cutaway, separation and notes.",
-      "thumbnail": ""
+      "description": "A realistic human heart showing the four chambers' outer walls, the aorta, pulmonary trunk and the coronary vessels on its surface.",
+      "view": [
+        0.12,
+        3.0
+      ]
     },
     {
-      "id": "builtin:lungs",
-      "name": "Lungs - AirLab cutaway",
-      "provider": "AirLab",
-      "author": "AirLab",
-      "license": "Included teaching model",
-      "source": "",
-      "download": "builtin",
-      "model": "lungs",
+      "id": "nih:skull",
+      "name": "Human skull",
+      "provider": "NIH 3D",
+      "author": "Kristen Browne (kbrowne) • NLM 3D Anatomy, Visible Human Male",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source": "https://3d.nih.gov/entries/3DPX-020591",
+      "download": "direct",
+      "download_url": "/public/models/skull.glb",
+      "groups": [
+        [
+          "human",
+          "skeleton"
+        ]
+      ],
+      "description": "Every bone of the skull as a separate piece, segmented from the Visible Human CT scans: see how the cranium and facial skeleton fit together.",
+      "part_names": "mesh",
+      "view": [
+        0.08,
+        1.55
+      ],
+      "skip_meshes": [
+        "^Eyes"
+      ]
+    },
+    {
+      "id": "hra:lungs",
+      "name": "Lungs and bronchial tree",
+      "provider": "Human Reference Atlas",
+      "author": "Human Reference Atlas (HuBMAP / Indiana University) • NLM Visible Human Project",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source": "https://purl.humanatlas.io/ref-organ/lung-male/v1.4",
+      "download": "direct",
+      "download_url": "/public/models/lungs.glb",
       "groups": [
         [
           "human",
@@ -82,31 +90,518 @@
           "organs"
         ]
       ],
-      "description": "Part-aware teaching model with internal structures, cutaway, separation and notes.",
-      "thumbnail": ""
+      "description": "Both lungs divided into their bronchopulmonary segments, with the branching bronchial tree that carries air into each one.",
+      "part_names": "mesh",
+      "palette": "parts"
     },
     {
-      "id": "nih:15797",
-      "name": "Animal Cell - NIH 3D",
-      "provider": "NIH 3D",
-      "author": "destacados tv",
-      "license": "CC-BY-NC-SA 4.0",
-      "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
-      "source": "https://3d.nih.gov/entries/3DPX-015797",
+      "id": "hra:heart-chambers",
+      "name": "Heart chambers and valves",
+      "provider": "Human Reference Atlas",
+      "author": "Human Reference Atlas (HuBMAP / Indiana University) • NLM Visible Human Project",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source": "https://purl.humanatlas.io/ref-organ/heart-male/v1.3",
       "download": "direct",
-      "download_url": "https://3d.nih.gov/api/submissions/43889/runs/caf98873-2340-4c50-8cb0-8ec9d0c11443/output-files/2144444",
-      "thumbnail": "https://3d.nih.gov/api/submissions/43889/runs/caf98873-2340-4c50-8cb0-8ec9d0c11443/output-files/2144439",
+      "download_url": "/public/models/heart-chambers.glb",
       "groups": [
         [
-          "animals",
-          "animal_cells"
+          "human",
+          "heart"
         ],
+        [
+          "human",
+          "organs"
+        ]
+      ],
+      "description": "The four chambers, four valves and papillary muscles as separate parts: trace how blood moves through the heart in one direction.",
+      "part_names": "mesh",
+      "palette": "parts",
+      "view": [
+        0.1,
+        2.6
+      ]
+    },
+    {
+      "id": "featured:dna",
+      "name": "DNA double helix",
+      "download": "direct",
+      "download_url": "/public/models/dna.json",
+      "groups": [
         [
           "human",
           "cells"
         ]
       ],
-      "description": "NIH animal-cell surface model: one mesh, no individually selectable organelles. Noncommercial / ShareAlike license."
+      "provider": "Protein Data Bank",
+      "author": "H. R. Drew and colleagues • PDB 1BNA",
+      "license": "CC0 1.0",
+      "source": "https://www.rcsb.org/structure/1BNA",
+      "description": "A 12-base-pair DNA structure. Colors distinguish the backbones and four bases. Water molecules are omitted."
+    },
+    {
+      "id": "si:woolly-mammoth",
+      "name": "Woolly mammoth skeleton",
+      "provider": "Smithsonian",
+      "author": "Smithsonian National Museum of Natural History",
+      "license": "CC0 1.0 • Smithsonian Open Access",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://3d-api.si.edu/voyager/3d_package:341c96cd-f967-4540-8ed1-d3fc56d31f12",
+      "download": "direct",
+      "download_url": "/public/models/woolly-mammoth.glb",
+      "groups": [
+        [
+          "animals",
+          "fossils"
+        ]
+      ],
+      "description": "A mounted Ice Age woolly mammoth skeleton: an extinct relative of elephants adapted to cold grasslands."
+    },
+    {
+      "id": "si:orchid",
+      "name": "Embreea orchid",
+      "provider": "Smithsonian",
+      "author": "Smithsonian Gardens",
+      "license": "CC0 1.0 • Smithsonian Open Access",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://3d-api.si.edu/voyager/3d_package:ee5523da-9d43-475b-b9f3-f000b7b8a156",
+      "download": "direct",
+      "download_url": "/public/models/orchid.glb",
+      "groups": [
+        [
+          "plants",
+          "flowers"
+        ]
+      ],
+      "description": "A tropical orchid bloom: petals, sepals and the lip that guides pollinators into the flower."
+    },
+    {
+      "id": "si:beetle",
+      "name": "Longhorn beetle",
+      "provider": "Smithsonian",
+      "author": "Smithsonian National Museum of Natural History",
+      "license": "CC0 1.0 • Smithsonian Open Access",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://3d-api.si.edu/voyager/3d_package:991f0339-b7bd-4fe1-8ab2-85cd5ae038fb",
+      "download": "direct",
+      "download_url": "/public/models/beetle.glb",
+      "groups": [
+        [
+          "animals",
+          "insects"
+        ]
+      ],
+      "description": "Psalidognathus superbus, a metallic South American beetle: head with large mandibles, thorax, wing covers and jointed legs."
+    },
+    {
+      "id": "si:coral",
+      "name": "Staghorn coral",
+      "provider": "Smithsonian",
+      "author": "Smithsonian National Museum of Natural History",
+      "license": "CC0 1.0 • Smithsonian Open Access",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://3d-api.si.edu/voyager/3d_package:8e3e67d1-591a-4488-b437-dee35e796d9e",
+      "download": "direct",
+      "download_url": "/public/models/coral.glb",
+      "groups": [
+        [
+          "animals",
+          "reef"
+        ]
+      ],
+      "description": "The branching skeleton of staghorn coral, a reef-building animal colony now critically endangered in the Caribbean."
+    },
+    {
+      "id": "nih:sars-cov-2",
+      "name": "SARS-CoV-2 virus",
+      "provider": "NIH 3D",
+      "author": "kbrowne (NIAID) • spikes from PDB 6VSB, 6VXX",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source": "https://3d.nih.gov/entries/3DPX-014820",
+      "download": "direct",
+      "download_url": "/public/models/sars-cov-2.glb",
+      "groups": [
+        [
+          "human",
+          "cells"
+        ]
+      ],
+      "description": "The coronavirus particle: a lipid membrane studded with spike proteins in open (red) and closed (pink) states, which the virus uses to enter human cells."
+    },
+    {
+      "id": "featured:caffeine",
+      "name": "Caffeine",
+      "download": "direct",
+      "download_url": "/public/models/caffeine.json",
+      "groups": [
+        [
+          "chemistry",
+          "molecules"
+        ]
+      ],
+      "provider": "Protein Data Bank",
+      "author": "wwPDB • Chemical Component Dictionary, CFF",
+      "license": "CC0 1.0",
+      "source": "https://www.rcsb.org/ligand/CFF",
+      "description": "Ball-and-stick rendering of the ideal coordinates of caffeine. Paired rods represent double bonds."
+    },
+    {
+      "id": "featured:molecule:glucose",
+      "name": "Glucose",
+      "download": "direct",
+      "download_url": "/public/models/molecule-glucose.json",
+      "groups": [
+        [
+          "chemistry",
+          "molecules"
+        ]
+      ],
+      "provider": "Protein Data Bank",
+      "author": "wwPDB • Chemical Component Dictionary, GLC",
+      "license": "CC0 1.0",
+      "source": "https://www.rcsb.org/ligand/GLC",
+      "description": "The six-carbon sugar cells break down for energy; this is the ring-shaped alpha form."
+    },
+    {
+      "id": "featured:molecule:aspirin",
+      "name": "Aspirin",
+      "download": "direct",
+      "download_url": "/public/models/molecule-aspirin.json",
+      "groups": [
+        [
+          "chemistry",
+          "molecules"
+        ]
+      ],
+      "provider": "Protein Data Bank",
+      "author": "wwPDB • Chemical Component Dictionary, AIN",
+      "license": "CC0 1.0",
+      "source": "https://www.rcsb.org/ligand/AIN",
+      "description": "Acetylsalicylic acid, a pain reliever made by adding an acetyl group to salicylic acid."
+    },
+    {
+      "id": "featured:molecule:benzene",
+      "name": "Benzene",
+      "download": "direct",
+      "download_url": "/public/models/molecule-benzene.json",
+      "groups": [
+        [
+          "chemistry",
+          "molecules"
+        ]
+      ],
+      "provider": "Protein Data Bank",
+      "author": "wwPDB • Chemical Component Dictionary, BNZ",
+      "license": "CC0 1.0",
+      "source": "https://www.rcsb.org/ligand/BNZ",
+      "description": "A flat ring of six carbon atoms; alternating double bonds are drawn in one of its resonance forms."
+    },
+    {
+      "id": "featured:molecule:serotonin",
+      "name": "Serotonin",
+      "download": "direct",
+      "download_url": "/public/models/molecule-serotonin.json",
+      "groups": [
+        [
+          "chemistry",
+          "molecules"
+        ]
+      ],
+      "provider": "Protein Data Bank",
+      "author": "wwPDB • Chemical Component Dictionary, SRO",
+      "license": "CC0 1.0",
+      "source": "https://www.rcsb.org/ligand/SRO",
+      "description": "A neurotransmitter that carries signals between nerve cells and helps regulate mood and sleep."
+    },
+    {
+      "id": "featured:molecule:atp",
+      "name": "ATP (adenosine triphosphate)",
+      "download": "direct",
+      "download_url": "/public/models/molecule-atp.json",
+      "groups": [
+        [
+          "chemistry",
+          "molecules"
+        ]
+      ],
+      "provider": "Protein Data Bank",
+      "author": "wwPDB • Chemical Component Dictionary, ATP",
+      "license": "CC0 1.0",
+      "source": "https://www.rcsb.org/ligand/ATP",
+      "description": "The energy currency of the cell: breaking its phosphate bonds powers most cellular work."
+    },
+    {
+      "id": "featured:molecule:heme",
+      "name": "Heme",
+      "download": "direct",
+      "download_url": "/public/models/molecule-heme.json",
+      "groups": [
+        [
+          "chemistry",
+          "molecules"
+        ]
+      ],
+      "provider": "Protein Data Bank",
+      "author": "wwPDB • Chemical Component Dictionary, HEM",
+      "license": "CC0 1.0",
+      "source": "https://www.rcsb.org/ligand/HEM",
+      "description": "The iron-holding ring inside hemoglobin; its central iron atom binds the oxygen your blood carries."
+    },
+    {
+      "id": "featured:cradle",
+      "name": "Newton’s cradle",
+      "download": "direct",
+      "download_url": "/public/models/cradle.json",
+      "groups": [
+        [
+          "physics",
+          "machines"
+        ]
+      ],
+      "provider": "AirLab",
+      "author": "AirLab",
+      "license": "Original teaching model",
+      "source": "",
+      "description": "Five pendulums with one ball pulled back. This static model illustrates the moment before release."
+    },
+    {
+      "id": "si:wright-flyer",
+      "name": "1903 Wright Flyer",
+      "provider": "Smithsonian",
+      "author": "Smithsonian National Air and Space Museum",
+      "license": "CC0 1.0 • Smithsonian Open Access",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://3d.si.edu/object/3d/d8c62e5e-4ebc-11ea-b77f-2e728ce88125",
+      "download": "direct",
+      "download_url": "/public/models/wright-flyer-1903.glb",
+      "groups": [
+        [
+          "physics",
+          "aircraft"
+        ]
+      ],
+      "description": "The first powered, controlled, heavier-than-air aircraft: a hands-on example of lift, thrust, drag and the Wrights’ wing-warping control."
+    },
+    {
+      "id": "si:bell-x1",
+      "name": "Bell X-1 “Glamorous Glennis”",
+      "provider": "Smithsonian",
+      "author": "Smithsonian National Air and Space Museum",
+      "license": "CC0 1.0 • Smithsonian Open Access",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://3d.si.edu/object/3d/6c69a6bb-55e6-4356-8725-120ff7f8d652",
+      "download": "direct",
+      "download_url": "/public/models/bell-x1.glb",
+      "groups": [
+        [
+          "physics",
+          "aircraft"
+        ]
+      ],
+      "description": "The rocket plane that first broke the sound barrier in 1947: a way into the speed of sound, Mach number and shock waves."
+    },
+    {
+      "id": "si:davenport-motor",
+      "name": "Davenport electric motor (1837)",
+      "provider": "Smithsonian",
+      "author": "Smithsonian National Museum of American History",
+      "license": "CC0 1.0 • Smithsonian Open Access",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://3d.si.edu/object/3d/a18922b9-a00f-4c9e-988a-f526382b15cc",
+      "download": "direct",
+      "download_url": "/public/models/davenport-motor.glb",
+      "groups": [
+        [
+          "physics",
+          "electricity"
+        ]
+      ],
+      "description": "Thomas Davenport’s patent model of the first US-patented DC motor, where electromagnets turn electrical energy into rotation.",
+      "view": [
+        0.35,
+        -0.25
+      ],
+      "zoom": 0.8
+    },
+    {
+      "id": "si:telegraph-key",
+      "name": "Morse–Vail telegraph key",
+      "provider": "Smithsonian",
+      "author": "Smithsonian National Museum of American History",
+      "license": "CC0 1.0 • Smithsonian Open Access",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://3d.si.edu/object/3d/ed99f44d-3c60-4111-b666-e2908e1b64ef",
+      "download": "direct",
+      "download_url": "/public/models/morse-telegraph-key.glb",
+      "groups": [
+        [
+          "physics",
+          "electricity"
+        ]
+      ],
+      "description": "The 1844 key used on the first telegraph line: electromagnetism carrying coded signals along a circuit."
+    },
+    {
+      "id": "khronos:antique-camera",
+      "name": "Antique bellows camera",
+      "provider": "Khronos",
+      "author": "Maximillan Kamps • UX3D • Khronos glTF Sample Assets",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/AntiqueCamera",
+      "download": "direct",
+      "download_url": "/public/models/antique-camera.glb",
+      "groups": [
+        [
+          "physics",
+          "optics"
+        ]
+      ],
+      "description": "A 19th-century camera whose lens focuses light onto a plate: refraction, focal length and the camera obscura."
+    },
+    {
+      "id": "featured:mars",
+      "name": "Mars",
+      "download": "direct",
+      "download_url": "/public/models/mars.jpg",
+      "groups": [
+        [
+          "physics",
+          "solar_system"
+        ]
+      ],
+      "provider": "NASA",
+      "author": "NASA / Jet Propulsion Laboratory & Caltech • Viking imagery processed by USGS",
+      "license": "NASA imagery • surface texture",
+      "source": "https://science.nasa.gov/3d-resources/mars/",
+      "description": "The surface uses Viking imagery. Cutaway shows schematic interior layers, not to scale."
+    },
+    {
+      "id": "nasa:saturn",
+      "name": "Saturn",
+      "provider": "NASA",
+      "author": "NASA Visualization Technology Applications and Development (VTAD)",
+      "license": "NASA Media Usage Guidelines (public domain)",
+      "license_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://science.nasa.gov/resource/saturn-3d-model/",
+      "download": "direct",
+      "download_url": "/public/models/saturn.glb",
+      "groups": [
+        [
+          "physics",
+          "solar_system"
+        ]
+      ],
+      "description": "A gas giant made mostly of hydrogen and helium; its rings are billions of ice and rock fragments orbiting its equator."
+    },
+    {
+      "id": "nasa:jupiter",
+      "name": "Jupiter",
+      "provider": "NASA",
+      "author": "NASA Visualization Technology Applications and Development (VTAD)",
+      "license": "NASA Media Usage Guidelines (public domain)",
+      "license_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://science.nasa.gov/resource/jupiter-3d-model/",
+      "download": "direct",
+      "download_url": "/public/models/jupiter.glb",
+      "groups": [
+        [
+          "physics",
+          "solar_system"
+        ]
+      ],
+      "description": "The largest planet: a gas giant whose striped cloud bands and Great Red Spot storm are driven by powerful jet streams."
+    },
+    {
+      "id": "nasa:earth",
+      "name": "Earth",
+      "provider": "NASA",
+      "author": "NASA Visualization Technology Applications and Development (VTAD)",
+      "license": "NASA Media Usage Guidelines (public domain)",
+      "license_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://science.nasa.gov/resource/earth-with-clouds-3d-model/",
+      "download": "direct",
+      "download_url": "/public/models/earth.glb",
+      "groups": [
+        [
+          "physics",
+          "solar_system"
+        ]
+      ],
+      "description": "The only known world with liquid surface water and life, wrapped in a thin, dynamic atmosphere of clouds."
+    },
+    {
+      "id": "nasa:moon",
+      "name": "The Moon",
+      "provider": "NASA",
+      "author": "NASA's Scientific Visualization Studio • Dan Gallagher, Ernie Wright • LRO data",
+      "license": "NASA Media Usage Guidelines (public domain)",
+      "license_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://svs.gsfc.nasa.gov/14959/",
+      "download": "direct",
+      "download_url": "/public/models/moon.glb",
+      "groups": [
+        [
+          "physics",
+          "solar_system"
+        ]
+      ],
+      "description": "Mapped by the Lunar Reconnaissance Orbiter: craters, bright highlands and dark basaltic maria from ancient lava flows."
+    },
+    {
+      "id": "nasa:hubble",
+      "name": "Hubble Space Telescope",
+      "provider": "NASA",
+      "author": "NASA Visualization Technology Applications and Development (VTAD)",
+      "license": "NASA Media Usage Guidelines (public domain)",
+      "license_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://science.nasa.gov/resource/hubble-space-telescope-3d-model/",
+      "download": "direct",
+      "download_url": "/public/models/hubble.glb",
+      "groups": [
+        [
+          "physics",
+          "spacecraft"
+        ]
+      ],
+      "description": "Launched in 1990, Hubble orbits above Earth’s blurring atmosphere and has captured some of the sharpest images of the universe."
+    },
+    {
+      "id": "nasa:perseverance",
+      "name": "Perseverance rover",
+      "provider": "NASA",
+      "author": "NASA/JPL-Caltech",
+      "license": "NASA Media Usage Guidelines (public domain)",
+      "license_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://science.nasa.gov/resource/mars-perseverance-rover-3d-model/",
+      "download": "direct",
+      "download_url": "/public/models/perseverance.glb",
+      "groups": [
+        [
+          "physics",
+          "spacecraft"
+        ]
+      ],
+      "description": "Exploring Mars’ Jezero Crater since 2021, searching for signs of ancient microbial life and storing rock samples."
+    },
+    {
+      "id": "nasa:voyager",
+      "name": "Voyager",
+      "provider": "NASA",
+      "author": "NASA Visualization Technology Applications and Development (VTAD)",
+      "license": "NASA Media Usage Guidelines (public domain)",
+      "license_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://science.nasa.gov/resource/voyager-3d-model/",
+      "download": "direct",
+      "download_url": "/public/models/voyager.glb",
+      "groups": [
+        [
+          "physics",
+          "spacecraft"
+        ]
+      ],
+      "description": "The twin Voyager probes, launched in 1977, flew past the outer planets and are now travelling in interstellar space."
     },
     {
       "id": "sketchfab:0640c7a14f41400fbdac382c7de1d776",
@@ -871,7 +1366,7 @@
     {
       "id": "sketchfab:cdabc716a88d41908d926109ede7aa4d",
       "uid": "cdabc716a88d41908d926109ede7aa4d",
-      "name": "C\u00e9lula humana_human cell free download",
+      "name": "Célula humana_human cell free download",
       "provider": "Sketchfab",
       "source": "https://sketchfab.com/3d-models/none-cdabc716a88d41908d926109ede7aa4d",
       "author": "oscarjimenez",
@@ -1635,7 +2130,7 @@
     {
       "id": "sketchfab:471bb39cc41b491ea85682e9d024abb1",
       "uid": "471bb39cc41b491ea85682e9d024abb1",
-      "name": "Adenine Molecule \u2013 3D Structural Model",
+      "name": "Adenine Molecule – 3D Structural Model",
       "provider": "Sketchfab",
       "source": "https://sketchfab.com/3d-models/none-471bb39cc41b491ea85682e9d024abb1",
       "author": "NaraXR",
@@ -2101,7 +2596,7 @@
     {
       "id": "sketchfab:27d7dd1eb523467e8570ee778d46877d",
       "uid": "27d7dd1eb523467e8570ee778d46877d",
-      "name": "Water molecule (\u043c\u043e\u043b\u0435\u043a\u0443\u043b\u0430 \u0432\u043e\u0434\u044b)",
+      "name": "Water molecule (молекула воды)",
       "provider": "Sketchfab",
       "source": "https://sketchfab.com/3d-models/none-27d7dd1eb523467e8570ee778d46877d",
       "author": "decay_dance",
@@ -2314,7 +2809,7 @@
       "name": "Solar System Custom",
       "provider": "Sketchfab",
       "source": "https://sketchfab.com/3d-models/none-c4d55b801842497c9900c7dbcea1727c",
-      "author": "Alberto Ben\u00edtez",
+      "author": "Alberto Benítez",
       "license": "CC Attribution",
       "license_url": "https://creativecommons.org/licenses/by/4.0/",
       "description": "Community model. Inspect its accuracy and available mesh parts before teaching.",
@@ -2431,90 +2926,6 @@
         [
           "physics",
           "solar_system"
-        ]
-      ]
-    },
-    {
-      "id": "smithsonian:3d_package:1f1ec6af-193f-4969-9185-dc5dd587239d",
-      "uid": "3d_package:1f1ec6af-193f-4969-9185-dc5dd587239d",
-      "name": "Fossil whale excavation site MPC 675",
-      "provider": "Smithsonian",
-      "source": "https://3d-api.si.edu/api/v1.0/content/file/search?model_url=3d_package%3A1f1ec6af-193f-4969-9185-dc5dd587239d",
-      "author": "Smithsonian Institution",
-      "license": "Open Access / CC0",
-      "license_url": "https://www.si.edu/openaccess",
-      "description": "Museum scan from the Smithsonian Open Access 3D API. Usually a surface model, not internal anatomy.",
-      "download": "direct",
-      "download_url": "https://3d-api.si.edu/content/document/3d_package:1f1ec6af-193f-4969-9185-dc5dd587239d/fossil-whale-mpc-675-150k-1024-low.glb",
-      "thumbnail": "",
-      "triangles": null,
-      "groups": [
-        [
-          "environment",
-          "rocks"
-        ]
-      ]
-    },
-    {
-      "id": "smithsonian:3d_package:a6bd4b88-3193-4455-b914-e926d6a9c208",
-      "uid": "3d_package:a6bd4b88-3193-4455-b914-e926d6a9c208",
-      "name": "Fossil whale excavation site MPC 665-667",
-      "provider": "Smithsonian",
-      "source": "https://3d-api.si.edu/api/v1.0/content/file/search?model_url=3d_package%3Aa6bd4b88-3193-4455-b914-e926d6a9c208",
-      "author": "Smithsonian Institution",
-      "license": "Open Access / CC0",
-      "license_url": "https://www.si.edu/openaccess",
-      "description": "Museum scan from the Smithsonian Open Access 3D API. Usually a surface model, not internal anatomy.",
-      "download": "direct",
-      "download_url": "https://3d-api.si.edu/content/document/3d_package:a6bd4b88-3193-4455-b914-e926d6a9c208/p0-Part-100k-1024.glb",
-      "thumbnail": "",
-      "triangles": null,
-      "groups": [
-        [
-          "environment",
-          "rocks"
-        ]
-      ]
-    },
-    {
-      "id": "smithsonian:3d_package:ec6e642a-8488-4eb7-9aee-49c8a753edd6",
-      "uid": "3d_package:ec6e642a-8488-4eb7-9aee-49c8a753edd6",
-      "name": "Fossil whale excavation site MPC 678",
-      "provider": "Smithsonian",
-      "source": "https://3d-api.si.edu/api/v1.0/content/file/search?model_url=3d_package%3Aec6e642a-8488-4eb7-9aee-49c8a753edd6",
-      "author": "Smithsonian Institution",
-      "license": "Open Access / CC0",
-      "license_url": "https://www.si.edu/openaccess",
-      "description": "Museum scan from the Smithsonian Open Access 3D API. Usually a surface model, not internal anatomy.",
-      "download": "direct",
-      "download_url": "https://3d-api.si.edu/content/document/3d_package:ec6e642a-8488-4eb7-9aee-49c8a753edd6/p0-Part-100k-1024.glb",
-      "thumbnail": "",
-      "triangles": null,
-      "groups": [
-        [
-          "environment",
-          "rocks"
-        ]
-      ]
-    },
-    {
-      "id": "smithsonian:3d_package:a4068a00-9712-4c8e-8948-a9e2ea27fe0a",
-      "uid": "3d_package:a4068a00-9712-4c8e-8948-a9e2ea27fe0a",
-      "name": "Fossil whale excavation site MPC 677",
-      "provider": "Smithsonian",
-      "source": "https://3d-api.si.edu/api/v1.0/content/file/search?model_url=3d_package%3Aa4068a00-9712-4c8e-8948-a9e2ea27fe0a",
-      "author": "Smithsonian Institution",
-      "license": "Open Access / CC0",
-      "license_url": "https://www.si.edu/openaccess",
-      "description": "Museum scan from the Smithsonian Open Access 3D API. Usually a surface model, not internal anatomy.",
-      "download": "direct",
-      "download_url": "https://3d-api.si.edu/content/document/3d_package:a4068a00-9712-4c8e-8948-a9e2ea27fe0a/whale-mpc-677-150k-1024-low.glb",
-      "thumbnail": "",
-      "triangles": null,
-      "groups": [
-        [
-          "environment",
-          "rocks"
         ]
       ]
     }

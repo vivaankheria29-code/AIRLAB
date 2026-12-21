@@ -1,5 +1,6 @@
 // The science model library: catalogue, online search, downloads and glTF import.
 // Ported from airlab_catalog.py and airlab_import.py.
+import { buildFeatured } from './featured.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
@@ -45,7 +46,9 @@ export class Catalogue {
   constructor() { this.seed = []; this.saved = []; this.cached = new Set(); }
 
   async init() {
-    this.seed = (await (await fetch('catalogue.json')).json()).items;
+    const response = await fetch('catalogue.json');
+    this.sketchfab = response.headers.get('X-Sketchfab-Enabled') === 'true';
+    this.seed = (await response.json()).items;
     try { this.saved = JSON.parse(localStorage.getItem('airlab-saved-catalogue') || '[]'); } catch { this.saved = []; }
     try {
       const cache = await caches.open(CACHE);
@@ -133,9 +136,11 @@ export class Catalogue {
     }
     if (!url) throw new Error('This entry has no download.');
     const bytes = await fetchBytes(url, progress);
-    try { await cache?.put(key, new Response(bytes)); this.cached.add(entry.id); } catch { /* quota: fine, just not saved */ }
+    try { if (cache) { await cache.put(key, new Response(bytes)); this.cached.add(entry.id); } } catch { /* quota: fine, just not saved */ }
     return bytes;
   }
+
+  available(entry) { return entry.provider !== 'Sketchfab' || this.sketchfab || this.isCached(entry); }
 
   isCached(entry) { return entry.download === 'builtin' || this.cached.has(entry.id); }
 }
@@ -198,6 +203,7 @@ export async function parse(bytes) {
 
 /** Build an AirLab model from downloaded glTF bytes. Every mesh node becomes a selectable part. */
 export async function loadModel(bytes, entry) {
+  if (entry.id.startsWith('featured:')) return buildFeatured(bytes,entry);
   const [gltf] = await Promise.all([parse(bytes), loadLabels()]);
   const domain = modelDomain(entry), whole = wholeLabel(entry);
   const root = gltf.scene; root.updateMatrixWorld(true);
@@ -207,7 +213,9 @@ export async function loadModel(bytes, entry) {
   if (extent < 1e-9) throw new Error('This model has no measurable size.');
   const scale = 2.35 / extent;
   const meshes = []; let skinned = false;
-  root.traverse(o => { if (o.isMesh || o.isPoints || o.isLine) { meshes.push(o); if (o.isSkinnedMesh) skinned = true; } });
+  // Optional catalogue list of mesh-name patterns to leave out (e.g. stray eye meshes on a skull).
+  const skip = (entry.skip_meshes || []).map(p => new RegExp(p, 'i'));
+  root.traverse(o => { if ((o.isMesh || o.isPoints || o.isLine) && !skip.some(r => r.test(o.name || ''))) { meshes.push(o); if (o.isSkinnedMesh) skinned = true; } });
   if (!meshes.length) throw new Error('This asset contains no triangle meshes.');
   const triangles = meshes.reduce((n, m) => n + (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3, 0);
   const parts = [];
@@ -231,12 +239,16 @@ export async function loadModel(bytes, entry) {
       if (!g.attributes.normal) g.computeVertexNormals();
       if (m.matrixWorld.determinant() < 0) flipWinding(g);
       const materials = (Array.isArray(m.material) ? m.material : [m.material]).map(x => { const c = x.clone(); c.side = THREE.DoubleSide; return c; });
+      // Single-colour atlas models: tint each part so neighbouring structures can be told apart.
+      if (entry.palette === 'parts') for (const x of materials) if (x.color) { x.color.set(PART_PALETTE[index % PART_PALETTE.length]); x.map = null; }
       const mesh = new THREE.Mesh(g, Array.isArray(m.material) ? materials : materials[0]);
       const c = materials[0]?.color ? materials[0].color.clone().convertLinearToSRGB().toArray() : [.72, .78, .81];
       let direction = anchor.clone(); const len = direction.length();
       if (len < .01) { const a = index * 2.39996; direction.set(Math.cos(a), Math.sin(a), .25); } else direction.divideScalar(len);
       const ancestors = []; for (let p = m.parent; p && p !== root && ancestors.length < 4; p = p.parent) if (p.name) ancestors.push(p.name);
-      const label = partLabel(entry, domain, [m.name, ...materials.map(x => x.name), ...ancestors]);
+      let label = partLabel(entry, domain, [m.name, ...materials.map(x => x.name), ...ancestors]);
+      // Curated atlas models name every piece precisely; keep those names instead of the broad glossary term.
+      if (entry.part_names === 'mesh' && m.name) label = { name: atlasName(m.name), description: label?.description || '' };
       const positions = g.attributes.position.array;
       const indices = g.index ? g.index.array : Uint32Array.from({ length: g.attributes.position.count }, (_, i) => i);
       parts.push({ ...base, id: `node_${index}`, name: cleanLabel(label?.name, 80), description: label?.description || '', unnamed: !label, color: c, center: anchor.toArray(), spread: direction.multiplyScalar(meshes.length > 1 ? .65 : 0).toArray(),
@@ -251,10 +263,25 @@ export async function loadModel(bytes, entry) {
     let n = 0;
     for (const p of parts) if (p.unnamed) Object.assign(p, { name: `Unnamed piece ${++n}`, description: UNNAMED_DESCRIPTION });
   }
-  const model = { id: entry.id, name: entry.name, subtitle: 'Imported model / labels checked by AirLab', question: '', answer: '', parts, zoom: 1, imported: true,
+  const model = { id: entry.id, name: entry.name, subtitle: 'Imported model / labels checked by AirLab', question: '', answer: '', parts, zoom: entry.zoom ?? 1, imported: true,
+    ...(entry.view ? { view: entry.view } : {}), // optional [pitch, yaw] starting angle from the catalogue
     animated: (gltf.animations || []).length > 0, triangles: Math.round(triangles),
     attribution: Object.fromEntries(['name', 'provider', 'source', 'author', 'license', 'license_url'].map(k => [k, entry[k] || ''])) };
   return model;
+}
+
+const PART_PALETTE = ['#e8746b', '#f2a65a', '#f6d67a', '#9fd39b', '#6cc3c9', '#7aa6e8', '#a891e0', '#e48fb9', '#d9b38c', '#8fd1b4', '#f08f7f', '#b7c96b'];
+
+// 'VH_M_left_posetrior_basal_bronchopulmonary_segment' -> 'Left posterior basal bronchopulmonary segment'
+const ATLAS_TYPOS = { pareital: 'parietal', posetrior: 'posterior' };
+function atlasName(raw) {
+  let words = raw.replace(/^VH_[FM]_/i, '').replace(/[_.]+/g, ' ').trim().split(/\s+/);
+  let side = '';
+  if (/^[LR]$/.test(words.at(-1) || '')) side = words.pop() === 'L' ? ' (left)' : ' (right)';
+  else if (/^[a-z]$/.test(words.at(-1) || '') && /^[LR]$/.test(words.at(-2) || '')) { words.pop(); side = words.pop() === 'L' ? ' (left)' : ' (right)'; }
+  words = words.map(w => ATLAS_TYPOS[w.toLowerCase()] || w.toLowerCase());
+  const text = words.join(' ').replace(/^(\w)/, c => c.toUpperCase());
+  return text + side;
 }
 
 function flipWinding(g) {

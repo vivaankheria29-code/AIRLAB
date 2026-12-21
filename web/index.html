@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="gallery.css">
   <link rel="stylesheet" href="modern.css">
   <link rel="stylesheet" href="immersive.css">
+  <link rel="stylesheet" href="motion.css">
   <script type="importmap">
     { "imports": {
       "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -72,6 +73,27 @@
     <canvas id="cursor"></canvas>
   </div>
   <noscript>AirLab needs JavaScript and WebGL.</noscript>
-  <script type="module" src="src/main.js"></script>
+  <div id="startup" role="status" style="position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#145783;color:white;z-index:310;padding:24px">
+    <strong style="font:900 42px Arial">AIRLAB</strong>
+    <p>Loading the 3D lab…</p>
+    <button type="button" hidden style="font:inherit;padding:12px;border-radius:24px;border:none;cursor:pointer">Retry</button>
+  </div>
+  <script>
+    const startup=document.getElementById('startup');
+    function retry(message){
+      startup.querySelector('p').textContent=message;
+      const button=startup.querySelector('button');
+      button.hidden=false;
+      button.onclick=()=>location.reload();
+    }
+    const slow=setTimeout(()=>retry('Still loading. Check your connection or try again.'),12000);
+    window.addEventListener('error',event=>{
+      if(event.target?.id==='lab-module'||event.error){
+        clearTimeout(slow);
+        retry('The 3D lab could not start. Check your connection and reload.');
+      }
+    },true);
+  </script>
+  <script id="lab-module" type="module" src="src/main.js"></script>
 </body>
 </html>

@@ -193,4 +193,34 @@ function lungs() {
   return { id: 'lungs', name: 'Human lungs', subtitle: 'Schematic / alveoli enlarged for visibility', question: 'Find the structures where gases diffuse between air and blood.', answer: 'alveoli', parts, zoom: .85 };
 }
 
-export const buildModels = () => [cell(true), cell(false), heart(), lungs()];
+
+function water() {
+  const [parts,add]=builder();
+  add('oxygen','Oxygen','The oxygen atom shares a pair of electrons with each hydrogen.',[.96,.2,.18],[0,-.33,0],[0,-.55,0],ellipsoid([.73,.73,.73]));
+  for(const sign of [-1,1]){
+    const end=[sign*1.1,.52,0];
+    add('hydrogen'+sign,'Hydrogen '+(sign<0?1:2),'Each hydrogen forms one bond with oxygen.',[.92,.97,1],end,[sign*.6,.45,0],ellipsoid([.45,.45,.45]));
+    add('bond'+sign,'O–H bond '+(sign<0?1:2),'This rod represents a covalent bond.',[.5,.74,.86],[0,0,0],[sign*.25,.2,0],tube([[0,-.33,0],end],.13,24));
+  }
+  return {id:'water',name:'Water molecule',subtitle:'Ball-and-stick model',parts,question:'Find the atom bonded to both hydrogens.',answer:'oxygen',zoom:.9};
+}
+
+function pendulum(){
+  const [parts,add]=builder();
+  add('support','Support','The support holds the pivot in place.',[.14,.55,.8],[0,1.14,0],[0,.5,0],ellipsoid([1.2,.12,.2],.18));
+  add('pivot','Pivot','The string swings around this fixed point.',[1,.55,.09],[-.55,1.1,.24],[-.5,.25,.25],ellipsoid([.16,.16,.16]));
+  add('string','String','Tension pulls the bob toward the pivot.',[.85,.94,1],[0,0,0],[.3,0,0],tube([[-.55,1.1,.24],[.57,-.76,.24]],.039));
+  add('bob','Bob','Gravity pulls this mass downward. Release it and it swings toward the lowest point.',[1,.39,.1],[.57,-.76,.24],[.5,-.5,0],ellipsoid([.51,.51,.51]));
+  return {id:'pendulum',name:'Simple pendulum',subtitle:'Displaced from equilibrium',parts,question:'Find the mass at the end of the string.',answer:'bob',zoom:.85};
+}
+
+function saturn(){
+  const [parts,add]=builder();
+  add('planet','Saturn','A gas giant surrounded by rings.',[1,.76,.43],[0,0,0],[0,.65,0],ellipsoid([.93,.84,.93]));
+  const ring=(r,width)=>tube(linspace(0,2*Math.PI,145).map(t=>[r*Math.cos(t),0,r*Math.sin(t)]),width,12);
+  add('inner','B ring','A bright ring inside the Cassini Division.',[1,.89,.64],[0,0,0],[0,0,0],combine(...[1.12,1.2,1.28,1.36].map(r=>ring(r,.042))));
+  add('outer','A ring','The Cassini Division separates this outer band from the B ring.',[.83,.76,.68],[0,0,0],[0,-.6,0],combine(...[1.51,1.58,1.65].map(r=>ring(r,.036))));
+  return {id:'saturn',name:'Saturn',subtitle:'Simplified ring system',parts,question:'Find the A ring outside the gap.',answer:'outer',zoom:.8};
+}
+
+export const buildModels = () => [cell(true), cell(false), heart(), lungs(), water(), pendulum(), saturn()];

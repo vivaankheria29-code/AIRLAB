@@ -80,10 +80,12 @@ export class Scene {
       this.group.add(mesh); this.meshes.set(part.id, mesh);
     }
     this.resetPose();
+    if(this.model.id==='featured:mars') this.open=false;
+    else if(this.model.parts.some(p=>p.shell)) this.open=true;
   }
 
   resetPose() {
-    this.translation=new THREE.Vector3();this.roll = 0; this.yaw = -0.15; this.pitch = 0.10; this.zoom = this.model.zoom ?? 1;
+    this.translation=new THREE.Vector3();this.roll = 0; this.yaw = this.model.view?.[1] ?? -0.15; this.pitch = this.model.view?.[0] ?? 0.10; this.zoom = this.model.zoom ?? 1;
     this.explode = 0; this.targetExplode = 0;
   }
 
@@ -98,6 +100,8 @@ export class Scene {
       const p = mesh.userData.part;
       mesh.position.set(...p.center.map((c, k) => c + p.spread[k] * this.explode));
       if (p.object) {
+        if(p.shell) mesh.visible=!this.open;
+        if(p.interior) mesh.visible=this.open;
         const on = id === this.selected;
         if (mesh.userData.lit !== on) {
           mesh.userData.lit = on;
@@ -128,6 +132,7 @@ export class Scene {
       let o = hit.object; while (o && !o.userData.part) o = o.parent;
       if (!o) continue;
       const part = o.userData.part;
+      if (!o.visible) continue;
       if (part.shell && this.open && o.worldToLocal(hit.point.clone()).z > 0) continue;
       return part.id;
     }

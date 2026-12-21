@@ -10,8 +10,8 @@ const el = (tag, text, cls) => { const e = document.createElement(tag); if (text
 export class LibraryAirLab extends AirLab {
   constructor(scene, dom, catalogue) {
     super(scene, dom);
-    this.catalogue = catalogue; this.libraryOpen = true; this.partScroll = 0; this.autoRotate = false; this.readyOnly = false; this.handsActive = false;
-    this.provider = 'Sketchfab'; this.items = []; this.itemScroll = 0; this.chosen = null; this.nextCursor = null; this.query = 'plant cell';
+    this.importSlot = scene.models.length; this.catalogue = catalogue; this.libraryOpen = true; this.partScroll = 0; this.autoRotate = false; this.readyOnly = false; this.handsActive = false;
+    this.provider = catalogue.sketchfab ? 'Sketchfab' : 'Smithsonian'; this.items = []; this.itemScroll = 0; this.chosen = null; this.nextCursor = null; this.query = 'plant cell';
     this.job = null; this.generation = 0; this.libraryDrag = null; this.uiLatched = null;
     this.libraryMessage = 'Choose a subject, then a model. Online results are supplied by their credited providers.';
     this.swipe = new SwipeDetector(); this.pages = []; this.pageIndex = -1; this.restoring = null; this.swipeFlash = null;
@@ -113,7 +113,7 @@ export class LibraryAirLab extends AirLab {
   chooseGroup(category, group) {
     this.generation++; this.category = category; this.group = group; this.itemScroll = 0; this.nextCursor = null;
     const groups = CATEGORIES.find(c => c[0] === category)[2];
-    this.query = groups.find(g => g[0] === group)[2];
+    this.searchDraft = null; this.query = groups.find(g => g[0] === group)[2];
     this.items = this.catalogue.initial(category, group);
     if (this.readyOnly) this.items = this.items.filter(e => this.catalogue.isCached(e));
     this.chosen = this.items[0]?.id ?? null;
@@ -172,8 +172,9 @@ export class LibraryAirLab extends AirLab {
   }
 
   scrollLibrary(amount) {
-    const next = clamp(this.itemScroll + amount, 0, Math.max(0, this.items.length - 4));
-    if (next !== this.itemScroll) { this.itemScroll = next; this.hover = null; this.uiLatched = null; this.renderLibrary(); }
+    const last = Math.max(0, this.items.length - 1);
+    const next = clamp(this.itemScroll + amount, 0, Math.floor(last / 4) * 4);
+    if (next !== this.itemScroll) { this.itemScroll = next; this.chosen = this.items[next]?.id; this.hover = null; this.uiLatched = null; this.renderLibrary(); }
   }
 
   editSearch() {
@@ -196,17 +197,18 @@ export class LibraryAirLab extends AirLab {
     this.job = { kind }; this.libraryMessage = 'Searching online…'; this.renderLibrary();
     try {
       const result = await this.catalogue.search(this.provider, this.query, cursor);
-      if (generation !== this.generation) { this.libraryMessage = 'Previous search finished. Search again for the current topic.'; return; }
+      if (generation !== this.generation) return;
       // Keep bundled and non-Sketchfab starter entries when a topic is refreshed.
       const originals = kind === 'more' ? this.items : this.catalogue.initial(this.category, this.group).filter(e => e.provider !== 'Sketchfab');
       const seen = new Set(originals.map(e => e.id));
       this.items = [...originals, ...result.items.filter(e => !seen.has(e.id))];
       this.catalogue.remember(result.items, this.category, this.group);
       if (this.readyOnly) this.items = this.items.filter(e => this.catalogue.isCached(e));
-      this.nextCursor = result.cursor; this.itemScroll = Math.min(this.itemScroll, Math.max(0, this.items.length - 4));
+      this.nextCursor = result.cursor; this.itemScroll = kind === 'more' ? Math.floor(Math.max(0, Math.min(originals.length, this.items.length - 1)) / 4) * 4 : 0; this.chosen = this.items[this.itemScroll]?.id;
       if (!this.items.some(e => e.id === this.chosen)) this.chosen = this.items[0]?.id ?? null;
       this.libraryMessage = `Online results loaded. ${this.items.length} models; source categories are search matches, not expert review.`;
     } catch {
+      if (generation !== this.generation) return;
       this.libraryMessage = 'Provider request failed. Check your internet connection, or use a built-in or saved model.';
     } finally { this.job = null; this.renderLibrary(); }
   }
@@ -229,10 +231,11 @@ export class LibraryAirLab extends AirLab {
       await new Promise(r => setTimeout(r, 30));
       const model = await loadModel(bytes, entry);
       this.job = null;
-      if (generation !== this.generation && !this.libraryOpen) return;
+      if (generation !== this.generation || !this.catalogueOpen || this.chosen !== entry.id) { disposeModel(model); this.renderLibrary(); return; }
       this.installModel(model);
     } catch (e) {
       this.job = null;
+      if (generation !== this.generation) { this.renderLibrary(); return; }
       this.libraryMessage = ('Download failed: ' + (e?.message || 'unknown error')).slice(0, 220);
       this.renderLibrary();
     }
@@ -241,10 +244,10 @@ export class LibraryAirLab extends AirLab {
   installModel(model) {
     this.finishStroke(); this.zoomControl.reset(); this.selection.reset(); this.autoRotate = false;
     // Keep one downloaded model in memory; notes are kept for every model id.
-    const old = this.scene.models[4];
-    if (old && old !== model) { if (this.scene.index === 4) this.scene.switch(0); disposeModel(old); }
-    this.scene.models[4] = model; this.notes[model.id] ??= [];
-    this.scene.switch(4);
+    const old = this.scene.models[this.importSlot];
+    if (old && old !== model) { if (this.scene.index === this.importSlot) this.scene.switch(0); disposeModel(old); }
+    this.scene.models[this.importSlot] = model; this.notes[model.id] ??= [];
+    this.scene.switch(this.importSlot);
     this.afterSwitch(`Loaded ${model.parts.length} part${model.parts.length === 1 ? "" : "s"}. ` + (model.animated ? 'Animation is not played in AirLab.' : 'Rotate, zoom, select and annotate.'));
   }
 
@@ -258,21 +261,21 @@ export class LibraryAirLab extends AirLab {
   async downloadAll() {
     if (this.bulk) { this.bulk.stop = true; this.libraryMessage = 'Stopping after the current model…'; this.renderLibrary(); return; }
     if (this.job) { this.libraryMessage = 'Wait for the current request before Download all.'; this.renderLibrary(); return; }
-    const entries = this.catalogue.allEntries().filter(e => e.download !== 'builtin');
+    const entries = this.catalogue.allEntries().filter(e => e.download !== 'builtin' && this.catalogue.available(e));
     const bulk = this.bulk = { stop: false, processed: 0, ready: 0, failed: 0, total: entries.length };
     this.renderLibrary();
     for (const e of entries) {
       if (bulk.stop) break;
       const fresh = !this.catalogue.isCached(e);
       bulk.current = e.name; this.showBulk();
-      try { const m = await loadModel(await this.catalogue.obtain(e), e); disposeModel(m); bulk.ready++; }
+      try { const m = await loadModel(await this.catalogue.obtain(e), e); disposeModel(m); if (this.catalogue.isCached(e)) bulk.ready++; else bulk.failed++; }
       catch { bulk.failed++; }
       bulk.processed++; this.showBulk();
       if (fresh) await new Promise(r => setTimeout(r, 500));
     }
     this.bulk = null;
     const state = bulk.stop ? 'Stopped' : bulk.failed ? 'Some models need attention' : 'All models ready';
-    this.libraryMessage = `${state}: ${bulk.ready + 4}/${bulk.total + 4} ready, ${bulk.failed} failed. Models are saved in this browser.`;
+    this.libraryMessage = `${state}: ${bulk.ready + this.importSlot}/${bulk.total + this.importSlot} ready, ${bulk.failed} failed. Models are saved in this browser.`;
     if (this.readyOnly) this.chooseGroup(this.category, this.group); else this.renderLibrary();
   }
 

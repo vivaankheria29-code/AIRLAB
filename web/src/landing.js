@@ -10,7 +10,7 @@ export class Landing {
   constructor(renderer, toggleHands, launch) {
     window.__landing=this; this.renderer = renderer; this.oldToneMapping=renderer.toneMapping; renderer.toneMapping=THREE.ACESFilmicToneMapping; this.active = true; this.interacting = false;
     this.root = document.createElement('section'); this.root.id = 'landing';
-    this.root.innerHTML = `<h1 class="landing-title">AIRLAB</h1><canvas class="landing-canvas" aria-label="Interactive glass test tube with blue liquid. Enable hands to interact."></canvas><nav class="landing-nav"><a href="#" class="landing-brand" aria-label="AIRLAB home">airlab</a><button class="landing-launch">Launch AIRLAB <span>↗</span></button></nav><p class="landing-error" role="status"></p>`;
+    this.root.innerHTML = `<h1 class="landing-title">AIRLAB</h1><canvas class="landing-canvas" aria-label="Interactive glass test tube with blue liquid. Enable hands to interact."></canvas><nav class="landing-nav"><button type="button" class="landing-brand" aria-label="Reset test tube">airlab</button><button class="landing-launch">Launch AIRLAB</button></nav><p class="landing-error" role="status"></p>`;
     document.body.append(this.root); document.body.classList.add('landing-active');
     this.canvas = this.root.querySelector('canvas');
     // A second canvas receives the existing renderer's output; no second WebGL context.
@@ -30,7 +30,7 @@ export class Landing {
     this.titleTexture=new THREE.CanvasTexture(title);this.title=new THREE.Mesh(new THREE.PlaneGeometry(8,2),new THREE.MeshBasicMaterial({map:this.titleTexture,alphaTest:.5,depthWrite:true,toneMapped:false}));this.title.position.z=-1;this.scene.add(this.title);
     this.cloudEffect = new LandingClouds();
     new GLTFLoader().load('/public/models/test-tube.glb',g=>{if(!this.active){g.scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});return;}g.scene.traverse(o=>{if(o.isMesh){o.material.dispose();o.material=new THREE.MeshPhysicalMaterial({color:0xffffff,metalness:0,roughness:.075,transmission:1,thickness:.045,ior:1.46,envMapIntensity:1.2,clearcoat:1,side:THREE.FrontSide});}});this.group.add(g.scene);},undefined,e=>{this.root.querySelector('.landing-error').textContent='The 3D model could not load. Reload to try again.';console.error(e);});
-    this.root.querySelector('.landing-launch').onclick=()=>{this.active=false;this.root.classList.add('leaving');document.body.classList.remove('landing-active');launch();setTimeout(()=>this.dispose(),650);};
+    this.root.querySelector('.landing-launch').onclick=()=>{if(!this.active)return;this.active=false;this.root.inert=true;this.root.classList.add('leaving');document.body.classList.remove('landing-active');launch();document.querySelector('.gallery-subjects .selected')?.focus({preventScroll:true});setTimeout(()=>this.dispose(),650);};
     this.root.querySelector('.landing-brand').onclick=e=>{e.preventDefault();this.reset();};
     this.points=new Map();this.canvas.style.touchAction='none';
     this.canvas.onpointerdown=e=>{this.canvas.setPointerCapture(e.pointerId);this.points.set(e.pointerId,[e.clientX,e.clientY]);this.interacting=true;};
@@ -56,9 +56,15 @@ export class Landing {
     }else{this.skyMesh.material.map=null;this.skyMesh.material.color.set(0x145783);this.skyMesh.scale.setScalar(1);this.scene.background=new THREE.Color(0x145783);}
     if(this.lastPassthrough!==passthrough){this.skyMesh.material.needsUpdate=true;this.lastPassthrough=passthrough;}
 
-    this.title.scale.setScalar(w/h<1? .65:1);this.title.visible=true;
-    this.group.rotation.set(this.pose.pitch,this.pose.yaw,this.pose.roll);this.group.scale.setScalar(this.pose.zoom*(w/h<1?.72:1));this.group.position.copy(this.position);
-    if(!this.interacting&&!this.handActive&&!matchMedia('(prefers-reduced-motion: reduce)').matches){this.group.position.y+=Math.sin(now*.65)*.055;this.group.rotation.y+=Math.sin(now*.22)*.08;}
+    const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.firstFrame??=now;
+    const intro=quiet||this.interacting||this.handActive?0:Math.max(0,1-(now-this.firstFrame)/1.35)**3;
+    this.title.scale.setScalar(Math.min(1,.65*w/h)*(1-.18*intro));
+    this.title.position.y=-intro*.55;this.title.visible=true;
+    this.group.rotation.set(this.pose.pitch,this.pose.yaw,this.pose.roll);this.group.scale.setScalar(this.pose.zoom*(Math.min(1,1.26*w/h)));this.group.position.copy(this.position);
+    this.group.rotation.z+=intro*.64;
+    this.group.position.y+=intro*1.45;
+    if(!this.interacting&&!this.handActive&&!quiet){this.group.position.y+=Math.sin(now*.65)*.055;this.group.rotation.y+=Math.sin(now*.22)*.08;}
     this.group.updateMatrixWorld();this.liquid.update(this.group,now);
     const size=r.getSize(new THREE.Vector2());if(size.x!==w||size.y!==h||r.getPixelRatio()!==ratio){r.setPixelRatio(ratio);r.setSize(w,h,false);}r.render(this.scene,this.camera);if(!passthrough)this.cloudEffect.render(r,now,w,h);this.ctx.drawImage(r.domElement,0,0,cw,ch);
   }

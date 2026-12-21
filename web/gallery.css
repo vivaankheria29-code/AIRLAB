@@ -34,12 +34,7 @@
 #stage #camera.gallery-camera .cam-caption { font-size:8px; }
 @media(prefers-reduced-motion:reduce) { #gallery * { transition:none !important; } }
 #app-sky { background:#145783; overflow:hidden; }
-.sky-cloud { position:absolute; pointer-events:none; width:200%; left:-50%; height:100%; background:url('/public/clouds/clouds.png') center bottom / 50% 100% repeat-x; will-change:transform; animation:sky-drift 130s ease-in-out infinite alternate; }
-.sky-cloud-far { top:-62%; transform:rotate(180deg); opacity:.7; animation-duration:180s; }
-.sky-cloud-middle { bottom:-26%; opacity:.85; animation-duration:150s; }
-.sky-cloud-near { bottom:-47%; opacity:1; animation-duration:110s; }
-@keyframes sky-drift { from { translate:-5% 0; } to { translate:5% 0; } }
-@media(prefers-reduced-motion:reduce) { .sky-cloud { animation:none; } }
+#app-sky .sky-shader { display:block; width:100%; height:100%; }
 @media(max-aspect-ratio:1/1) {
   #gallery .gallery-heading { top:100px; }
   #gallery .gallery-heading h1 { font-size:150px; }
@@ -62,7 +57,6 @@
 .gallery-heading, .gallery-subjects, #gallery .gallery-prev, #gallery .gallery-next, #gallery .gallery-explore, .gallery-utilities, .gallery-message { z-index:17; }
 .gallery-caption { z-index:15; }
 @media(max-aspect-ratio:1/1) {
-  .sky-cloud { background-size:auto 65%; }
   #stage #camera.gallery-camera { width:500px; height:310px; bottom:450px; right:35px; }
   #stage #camera.gallery-camera #camera-off { padding:25px; font-size:30px; }
   #stage #camera.gallery-camera .cam-caption { font-size:22px; }

@@ -89,7 +89,13 @@ export class AirLab {
       this.dom.inspector.hidden = this.tutorOpen; this.dom.camera?.classList.toggle('tutor', this.tutorOpen);
       this.message = this.tutorOpen ? 'AI tutor: select a part, then hold Explain, Simpler or Quiz me.' : 'Point at a part to inspect it.';
     } else if (id.startsWith('tutor:')) { this.tutor.run(id.slice(6)); return; }
-    else if (id === 'cut') s.open = !s.open;
+    else if (id === 'cut' && s.model.parts.some(p=>p.shell)) {
+      s.open = !s.open;
+      if(s.model.id==='featured:mars'){
+        s.yaw=s.open?-.78:-.28; s.pitch=.17;
+        if(s.selected && (s.part(s.selected)?.interior || s.part(s.selected)?.shell))s.selected=null;
+      }
+    }
     else if (id === 'explode') { s.targetExplode = s.targetExplode > 0.5 ? 0 : 1; if (s.targetExplode) s.open = true; }
     else if (id === 'reset') { s.resetPose(); this.message = 'View reset. Your notes are kept.'; }
     else if (id === 'undo') this.message = this.undoNote() ? 'Last note removed.' : 'No note to undo on this model.';
@@ -281,6 +287,7 @@ export class AirLab {
     if (!this.anchors.has(key)) {
       const p = part.mesh.positions, n = p.length / 3;
       let best = [0, 0, 0];
+      if (part.anchor) return {point:part.anchor,size:1};
       if (part.shell) {
         const a = [100, 130, 60, 155, 30][shellIndex % 5] * Math.PI / 180; let top = -Infinity;
         for (let i = 0; i < n; i++) { const sc = p[i * 3] * Math.cos(a) + p[i * 3 + 1] * Math.sin(a) - 2 * Math.abs(p[i * 3 + 2]); if (sc > top) { top = sc; best = [p[i * 3], p[i * 3 + 1], p[i * 3 + 2]]; } }
@@ -307,11 +314,13 @@ export class AirLab {
     const s = this.scene;
     // Labels would give the answer away during a challenge.
     if (!this.showLabels || (this.challenge && !this.completed)) return;
-    const [leftX, rightX, top, bottom, gap] = [262, 990, 208, 556, 21];
+    const compact = innerWidth < 800;
+    const [leftX, rightX, top, bottom, gap] = compact ? [20,1260,55,680,57] : [262, 990, 208, 556, 25];
     const capacity = Math.floor((bottom - top) / gap) + 1;
     let items = [], shells = 0;
     const best = new Map();
     for (const part of s.model.parts) {
+      if(part.object && !part.object.visible) continue;
       const anchor = this.labelAnchor(part, shells); if (part.shell) shells++;
       // Unnamed pieces get no floating label; repeated names (137 ribosomes) get one, on the largest.
       if (part.unnamed && part.id !== s.selected) continue;
@@ -328,21 +337,30 @@ export class AirLab {
     const left = items.filter(i => i.x < middle), right = items.filter(i => i.x >= middle);
     while (left.length > capacity) right.unshift(left.pop());
     while (right.length > capacity) left.push(right.shift());
-    ctx.font = '12px "Didact Gothic", system-ui, sans-serif'; ctx.textBaseline = 'alphabetic';
+    ctx.font = compact ? '500 37px Arial' : '14px Arial'; ctx.textBaseline = 'alphabetic';
     for (const [side, group] of [['left', left], ['right', right]]) {
       group.sort((a, b) => a.y - b.y);
       const slots = group.map(i => clamp(i.y, top, bottom));
       for (let k = 1; k < slots.length; k++) slots[k] = Math.max(slots[k], slots[k - 1] + gap);
       if (slots.length && slots.at(-1) > bottom) { slots[slots.length - 1] = bottom; for (let k = slots.length - 2; k >= 0; k--) slots[k] = Math.min(slots[k], slots[k + 1] - gap); }
       group.forEach((item, k) => {
-        const ly = Math.round(slots[k]), name = item.part.name, tw = ctx.measureText(name).width;
+        const ly = Math.round(slots[k]), full = item.part.name;
+        let name = full;
+        const limit = compact ? 330 : 194;
+        if (ctx.measureText(name).width > limit) {
+          let end = Math.min(40, full.length);
+          while (end > 1 && ctx.measureText(full.slice(0,end)+'…').width > limit) end--;
+          name = full.slice(0,end)+'…';
+        }
+        const tw = ctx.measureText(name).width;
         const bx = side === 'left' ? leftX : rightX - tw - 12, edge = side === 'left' ? bx + tw + 12 : bx, elbow = side === 'left' ? edge + 14 : edge - 14;
         ctx.strokeStyle = item.selected ? MINT : '#a3a8c6'; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(item.x, item.y); ctx.lineTo(elbow, ly - 5); ctx.lineTo(edge, ly - 5); ctx.stroke();
         ctx.fillStyle = BG; ctx.beginPath(); ctx.arc(item.x, item.y, 4, 0, 7); ctx.fill();
         ctx.fillStyle = rgb(item.part.color); ctx.beginPath(); ctx.arc(item.x, item.y, 3, 0, 7); ctx.fill();
-        ctx.fillStyle = PANEL; ctx.fillRect(bx, ly - 16, tw + 12, 21);
-        ctx.strokeStyle = item.selected ? MINT : EDGE; ctx.strokeRect(bx + .5, ly - 15.5, tw + 11, 20);
+        const y = ly - (compact ? 36 : 16), height = compact ? 48 : 21;
+        ctx.fillStyle = PANEL; ctx.fillRect(bx, y, tw + 12, height);
+        ctx.strokeStyle = item.selected ? MINT : EDGE; ctx.strokeRect(bx + .5, y + .5, tw + 11, height - 1);
         ctx.fillStyle = item.selected ? MINT : TEXT; ctx.fillText(name, bx + 6, ly);
       });
     }
@@ -394,7 +412,7 @@ export class AirLab {
     const s = this.scene, d = this.dom;
     s.tick(dt); s.render();
     overlay.clearRect(0, 0, W, H);
-    overlay.save(); overlay.beginPath(); overlay.rect(253, 144, 745, 452); overlay.clip();
+    overlay.save(); overlay.beginPath(); if (innerWidth < 800) overlay.rect(0,0,W,H); else overlay.rect(253, 144, 745, 452); overlay.clip();
     this.drawPartLabels(overlay); this.drawNotes(overlay);
     overlay.restore();
     this.drawCursor(cursorCtx);
@@ -405,16 +423,27 @@ export class AirLab {
         || (b.id === 'tab:tutor' && this.tutorOpen) || (b.id === 'tab:inspector' && !this.tutorOpen);
       b.el.classList.toggle('active', active); b.el.classList.toggle('hover', b.id === this.hover);
       b.bar.style.width = b.id === this.hover && this.handsOn ? `${this.hoverProgress * 100}%` : '0';
-      if (s.model.imported && (b.id === 'cut' || (b.id === 'explode' && s.model.parts.length === 1))) {
-        b.el.classList.add('disabled'); b.el.classList.remove('active'); b.span.textContent = b.id === 'cut' ? 'No cutaway' : 'One mesh';
+      if (b.id === 'cut' || b.id === 'explode') {
+        const unavailable = b.id === 'cut' ? !s.model.parts.some(p=>p.shell) : s.model.parts.length === 1;
+        b.el.disabled = unavailable;
+        b.el.classList.toggle('disabled', unavailable);
+        if (unavailable) b.el.classList.remove('active');
+        const label = b.id === 'cut' ? (unavailable ? 'No cutaway' : 'Cutaway') : (unavailable ? 'One mesh' : 'Separate');
+        if (b.span.textContent !== label) b.span.textContent = label;
       }
       if (b.part) b.span.textContent = this.challenge && !this.completed && s.selected !== b.part.id ? `Structure ${s.model.parts.indexOf(b.part) + 1}` : b.part.name;
     }
     d.mode.textContent = `01 / ${this.mode.toUpperCase()}`;
     d.modelName.textContent = s.model.name.toUpperCase(); d.subtitle.textContent = s.model.subtitle;
+    this.drawLegend();
+    this.updateInspector();
+  }
+
+  updateInspector() {
+    const s=this.scene,d=this.dom;
     const part = s.selected && s.part(s.selected);
     const key = `${s.model.id}|${s.selected}|${this.annotations.length}`;
-    this.drawLegend(); if (this.tutorOpen) this.tutor.update();
+    if (this.tutorOpen) this.tutor.update();
     if (key === this.inspectorKey) { d.message.textContent = this.message; d.status.textContent = this.inputStatus; this.drawChallenge(); return; }
     this.inspectorKey = key; d.inspector.innerHTML = '';
     if (part) {
@@ -422,7 +451,7 @@ export class AirLab {
       d.inspector.append(el('h2', part.name), el('p', part.description, 'text'), el('p', `${count} attached note${count === 1 ? '' : 's'}`, 'mint count'),
         el('p', 'Choose Write, then draw in the central workspace. Notes follow this part.', 'muted hint'));
     } else d.inspector.append(el('h2', 'Reach into the model.'), el('p', 'Point and hold on a visible structure, or select a name in the list.', 'muted gap'),
-      el('p', s.model.imported ? 'Labels are checked by AirLab. Parts the creator did not build cannot be revealed.' : 'Cutaway reveals the inside. Separate spreads the parts apart.', 'muted'));
+      el('p', s.model.imported ? 'Labels are checked by AirLab. Parts the creator did not build cannot be revealed.' : s.model.parts.some(p=>p.shell) ? 'Cutaway reveals the inside. Separate spreads the parts apart.' : 'Select a part to learn about it. Separate spreads the parts apart.', 'muted'));
     d.message.textContent = this.message; d.status.textContent = this.inputStatus;
     this.drawChallenge();
   }
