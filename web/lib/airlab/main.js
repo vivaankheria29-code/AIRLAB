@@ -88,6 +88,8 @@ async function run(){
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
+  // Hands and camera are on by default; the camera button still turns them off.
+  toggleHands();
   window.__airlab={app,scene,spatial,landing,dispatchHands,stopCamera,toggleHands,ensurePose,toStageHands};
   return window.__airlab;
 }
